@@ -79,6 +79,8 @@ class _Audio implements SongloftAudioHandler {
   }
 
   @override
+  double get volume => 1.0;
+  @override
   Future<void> setVolume(double volume) async {}
   @override
   Future<void> stop() async {
@@ -175,7 +177,8 @@ void main() {
   late Dio dio;
 
   setUp(() async {
-    SharedPreferences.setMockInitialValues({});
+    // 队列导航测试不需要淡入淡出；关闭避免额外 120ms 渐变延迟。
+    SharedPreferences.setMockInitialValues({'crossfade_enabled': false});
     updateGlobalL10n(AppLocalizationsZh());
     final preferences = await AppPreferences.create();
     temporaryDirectory = await Directory.systemTemp.createTemp(

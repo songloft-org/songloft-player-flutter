@@ -3592,6 +3592,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsSongTitleScrollingSubtitle => '自动滚动显示过长的歌名和歌手名；关闭后显示省略号';
 
   @override
+  String get settingsSpectrumTitle => '显示音频频谱';
+
+  @override
+  String get settingsSpectrumSubtitle => '在播放页显示随音乐变化的频谱；数据由服务端预生成，需先生成频谱数据';
+
+  @override
+  String get settingsSpectrumPaletteTitle => '频谱配色';
+
+  @override
+  String get settingsCrossfadeTitle => '切歌曲淡入淡出';
+
+  @override
+  String get settingsCrossfadeSubtitle => '在切歌时平滑淡出当前歌曲、淡入新歌曲，避免声音突变';
+
+  @override
   String get settingsCategoryPlaybackSubtitle => '音质';
 
   @override

@@ -22,6 +22,7 @@ import 'play_controls.dart';
 import 'popup_controls.dart';
 import '../../../dlna/presentation/widgets/cast_button.dart';
 import 'progress_bar.dart';
+import 'spectrum_visualizer.dart';
 import 'equalizer_panel.dart';
 import '../utils/full_player_route.dart';
 import '../../../../core/platform/airplay_service.dart';
@@ -188,6 +189,7 @@ class _MobilePlayerState extends ConsumerState<MobilePlayer>
                     // 页面指示器
                     const SizedBox(height: 12),
                     _buildPageIndicator(theme),
+                    const SpectrumVisualizer(),
                   ],
                 ),
               ),

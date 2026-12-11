@@ -6519,6 +6519,36 @@ abstract class AppLocalizations {
   /// **'自动滚动显示过长的歌名和歌手名；关闭后显示省略号'**
   String get settingsSongTitleScrollingSubtitle;
 
+  /// No description provided for @settingsSpectrumTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'显示音频频谱'**
+  String get settingsSpectrumTitle;
+
+  /// No description provided for @settingsSpectrumSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'在播放页显示随音乐变化的频谱；数据由服务端预生成，需先生成频谱数据'**
+  String get settingsSpectrumSubtitle;
+
+  /// No description provided for @settingsSpectrumPaletteTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'频谱配色'**
+  String get settingsSpectrumPaletteTitle;
+
+  /// No description provided for @settingsCrossfadeTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'切歌曲淡入淡出'**
+  String get settingsCrossfadeTitle;
+
+  /// No description provided for @settingsCrossfadeSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'在切歌时平滑淡出当前歌曲、淡入新歌曲，避免声音突变'**
+  String get settingsCrossfadeSubtitle;
+
   /// No description provided for @settingsCategoryPlaybackSubtitle.
   ///
   /// In zh, this message translates to:

@@ -3813,6 +3813,23 @@ class AppLocalizationsEs extends AppLocalizations {
       'Desplaza automáticamente los títulos y nombres de artistas largos; muestra puntos suspensivos al desactivarlo';
 
   @override
+  String get settingsSpectrumTitle => 'Mostrar espectro de audio';
+
+  @override
+  String get settingsSpectrumSubtitle =>
+      'Muestra un espectro que sigue la música en la página de reproducción; los datos los genera el servidor';
+
+  @override
+  String get settingsSpectrumPaletteTitle => 'Colores del espectro';
+
+  @override
+  String get settingsCrossfadeTitle => 'Fundido entre canciones';
+
+  @override
+  String get settingsCrossfadeSubtitle =>
+      'Atenúa la canción actual y amplía la siguiente para evitar cortes bruscos';
+
+  @override
   String get settingsCategoryPlaybackSubtitle => 'Calidad de audio';
 
   @override

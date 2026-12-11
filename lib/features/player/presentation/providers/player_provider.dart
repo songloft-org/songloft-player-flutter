@@ -36,6 +36,7 @@ import '../../../library/presentation/providers/favorite_provider.dart';
 import '../../../library/presentation/providers/songs_provider.dart';
 import '../../../playlist/data/playlist_api.dart';
 import '../../../playlist/presentation/providers/playlist_provider.dart';
+import '../../domain/crossfade.dart';
 import '../../domain/playback_context.dart';
 import '../../domain/player_state.dart';
 import '../../domain/use_cases/play_mode_resolver.dart';
@@ -47,6 +48,7 @@ import '../../domain/use_cases/sleep_timer_logic.dart';
 import '../../domain/use_cases/playback_retry_policy.dart';
 import '../../domain/use_cases/prefetch_strategy.dart';
 import '../../domain/use_cases/song_completion_router.dart';
+import '../../../settings/presentation/providers/crossfade_provider.dart';
 import '../../../settings/presentation/providers/settings_provider.dart';
 import 'lyric_provider.dart';
 
@@ -92,6 +94,7 @@ class PlayerNotifier extends Notifier<PlayerState> {
 
   int _loadGeneration = 0; // 后台加载代次，用于取消过期的异步加载任务
   final QueueLoader _queueLoader = QueueLoader();
+  int _fadeToken = 0; // 淡入淡出令牌：用户手动调音量或新切歌时递增，取消旧渐变
   int _playGeneration = 0; // 播放协程代次：用户快速切歌时，旧协程在 await 后发现 gen 变化即退出
   int _playGenerationAtSource = 0; // 当前音频源对应的代次，position stream 据此忽略切歌过渡期的旧位置
   bool _livePlaybackRequested = false;
@@ -1254,6 +1257,8 @@ class PlayerNotifier extends Notifier<PlayerState> {
 
   /// 设置音量 (0-100)
   Future<void> setVolume(double volume) async {
+    // 用户主动调音量：立刻取消进行中的淡入淡出，之后以用户值为准。
+    _fadeToken++;
     final clampedVolume = volume.clamp(0.0, 100.0);
     if (ref.read(dlnaStateProvider).isCasting) {
       await ref
@@ -2440,6 +2445,35 @@ class PlayerNotifier extends Notifier<PlayerState> {
     }
   }
 
+  /// 按梯度设置播放器音量。任一步被用户调音量或新切歌打断即停止。
+  Future<void> _runFade(
+    double from,
+    double to,
+    int durationMs,
+    int gen,
+    int token,
+  ) async {
+    final ramp = crossfadeRamp(from, to, durationMs);
+    final started = DateTime.now();
+    final steps = ramp.length - 1;
+    for (var i = 0; i < ramp.length; i++) {
+      if (token != _fadeToken || _isSuperseded(gen, 'fade')) return;
+      await _audioHandler.setVolume(ramp[i]);
+      if (i < steps) {
+        // 补偿 setVolume 耗时，避免每步叠加 IPC 开销让渐变被拖长。
+        final waitMs = crossfadeNextDelayMs(
+          elapsedMs: DateTime.now().difference(started).inMilliseconds,
+          step: i,
+          steps: steps,
+          stepMs: crossfadeStepMs,
+        );
+        if (waitMs > 0) {
+          await Future<void>.delayed(Duration(milliseconds: waitMs));
+        }
+      }
+    }
+  }
+
   /// 播放当前歌曲（带自动重试）
   Future<void> _playCurrent(int gen, {bool reconnectLive = false}) async {
     _playlistProgress.ready = false;
@@ -2459,6 +2493,21 @@ class PlayerNotifier extends Notifier<PlayerState> {
 
     final previousSong = _lastPlayedSong;
     _lastPlayedSong = song;
+
+    // 淡入淡出：只对普通切歌生效。直播/首次播放/投屏不走渐变。
+    final crossfadeEnabled = ref.read(crossfadeProvider);
+    final fadeToken = ++_fadeToken;
+    final shouldFade = shouldCrossfade(
+      enabled: crossfadeEnabled,
+      isLive: song.isLive,
+      isCasting: ref.read(dlnaStateProvider).isCasting,
+      hasPreviousSong: previousSong != null,
+      previousSongIsSame: previousSong?.id == song.id,
+    );
+    if (shouldFade && _audioHandler.volume > 0) {
+      await _runFade(_audioHandler.volume, 0, crossfadeOutMs, gen, fadeToken);
+    }
+
     if (previousSong != null &&
         previousSong.id != song.id &&
         _audioHandler.processingState != ja.ProcessingState.completed) {
@@ -2533,10 +2582,12 @@ class PlayerNotifier extends Notifier<PlayerState> {
         _playGenerationAtSource = gen;
         // 移动平台：音量由系统控制，just_audio 固定最大
         // 桌面/Web：使用 just_audio 播放器音量
-        if (_useSystemVolume) {
-          await _audioHandler.setVolume(1.0);
+        final targetVolume = _useSystemVolume ? 1.0 : state.volume / 100;
+        if (shouldFade && fadeToken == _fadeToken) {
+          await _audioHandler.setVolume(0);
+          await _runFade(0, targetVolume, crossfadeInMs, gen, fadeToken);
         } else {
-          await _audioHandler.setVolume(state.volume / 100);
+          await _audioHandler.setVolume(targetVolume);
         }
         if (_isSuperseded(gen, 'after-volume')) return;
         debugPrint('[Player] _playCurrent: playback started successfully');
