@@ -5248,4 +5248,30 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get playerAirPlayUnavailable => 'Could not open the AirPlay picker.';
+
+  @override
+  String settingsCacheMaxLocalSongs(String count) {
+    return 'Max cached songs: $count';
+  }
+
+  @override
+  String get settingsCacheUnlimited => 'Unlimited';
+
+  @override
+  String get songCacheFolderAction => 'Cache this folder offline';
+
+  @override
+  String songCacheFolderDone(String count) {
+    return 'Cached $count songs locally';
+  }
+
+  @override
+  String songCacheFolderSkipped(String cached, String skipped) {
+    return 'Cached $cached songs, $skipped skipped (limit reached)';
+  }
+
+  @override
+  String songCacheFolderFailed(String count) {
+    return 'Cache finished, $count failed';
+  }
 }

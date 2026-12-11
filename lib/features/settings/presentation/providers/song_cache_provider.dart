@@ -50,6 +50,7 @@ class SongCacheNotifier extends Notifier<int> {
   bool isCached(int songId) => _service.isCached(songId);
   CachedSongEntry? entry(int songId) => _service.entry(songId);
   int totalSize() => _service.totalSize();
+  int cachedCount() => _service.cachedCount();
   List<CachedSongEntry> get manualEntries => _service.manualEntries;
   Map<int, List<CachedSongEntry>> playlistGroups() => _service.playlistGroups();
 
@@ -60,6 +61,7 @@ class SongCacheNotifier extends Notifier<int> {
     Song song, {
     required String quality,
     required int maxSize,
+    int maxSongs = 0,
     void Function(int received, int total)? onProgress,
     CancelToken? cancelToken,
   }) async {
@@ -68,10 +70,52 @@ class SongCacheNotifier extends Notifier<int> {
       tag: kSongCacheTagManual,
       quality: quality,
       maxSize: maxSize,
+      maxSongs: maxSongs,
       onProgress: onProgress,
       cancelToken: cancelToken,
     );
     bump();
+  }
+
+  /// 批量缓存一个曲库目录下的所有歌。
+  /// 返回 (成功数, 因到上限跳过的首数, 失败数)。已缓存的歌计为成功。
+  /// [songs] 由目录页按 pathPrefix 拉取后传入，[tag] 用目录名区分来源。
+  Future<({int cached, int skipped, int failed})> cacheDirectory(
+    List<Song> songs, {
+    required String tag,
+    required String quality,
+    required int maxSize,
+    required int maxSongs,
+    void Function(int done, int total)? onProgress,
+    CancelToken? cancelToken,
+  }) async {
+    var cached = 0;
+    var skipped = 0;
+    var failed = 0;
+    for (var i = 0; i < songs.length; i++) {
+      if (cancelToken?.isCancelled == true) break;
+      final song = songs[i];
+      try {
+        await _service.cache(
+          song,
+          tag: tag,
+          quality: quality,
+          maxSize: maxSize,
+          maxSongs: maxSongs,
+          cancelToken: cancelToken,
+        );
+        cached++;
+      } on SongCacheLimitExceeded {
+        skipped++;
+      } on SongCacheCountLimitExceeded {
+        skipped++;
+      } catch (_) {
+        failed++;
+      }
+      onProgress?.call(i + 1, songs.length);
+    }
+    bump();
+    return (cached: cached, skipped: skipped, failed: failed);
   }
 
   Future<void> removeSong(int songId) async {

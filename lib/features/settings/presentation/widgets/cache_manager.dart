@@ -40,6 +40,9 @@ const _localCacheSizeOptions = [
   (value: 10 * 1024 * 1024 * 1024, label: '10 GB'),
 ];
 
+/// 本地缓存首数档位（0 = 不限制）。
+const _localCacheSongOptions = [0, 20, 50, 100, 200, 500];
+
 /// 服务端缓存大小档位选项（服务器磁盘，可放大到更高上限）
 const _serverCacheSizeOptions = [
   (value: 100 * 1024 * 1024, label: '100 MB'),
@@ -73,6 +76,7 @@ class _CacheManagerState extends ConsumerState<CacheManager> {
   int _localCacheSize = 0;
   bool _localCacheSizeLoaded = false;
   int _localCacheMaxSizeIndex = 2; // 默认 1 GB（索引 2）
+  int _localCacheMaxSongsIndex = 0; // 默认不限制（索引 0）
   bool _localConfigLoaded = false;
 
   @override
@@ -89,12 +93,14 @@ class _CacheManagerState extends ConsumerState<CacheManager> {
     try {
       final prefs = await ref.read(appPreferencesProvider.future);
       final maxSize = prefs.getLocalCacheMaxSize();
+      final maxSongs = prefs.getLocalCacheMaxSongs();
       if (mounted) {
         setState(() {
           _localCacheMaxSizeIndex = _findSizeIndex(
             maxSize,
             _localCacheSizeOptions,
           );
+          _localCacheMaxSongsIndex = _findCountIndex(maxSongs);
           _localConfigLoaded = true;
         });
       }
@@ -536,6 +542,40 @@ class _CacheManagerState extends ConsumerState<CacheManager> {
     }
     // 默认 1 GB（索引 2）
     return 2;
+  }
+
+  /// 找到缓存首数档位索引，非档位值取最接近的一档。
+  int _findCountIndex(int maxSongs) {
+    for (var i = 0; i < _localCacheSongOptions.length; i++) {
+      if (_localCacheSongOptions[i] == maxSongs) return i;
+    }
+    var best = 0;
+    var bestDiff = (_localCacheSongOptions[0] - maxSongs).abs();
+    for (var i = 1; i < _localCacheSongOptions.length; i++) {
+      final diff = (_localCacheSongOptions[i] - maxSongs).abs();
+      if (diff < bestDiff) {
+        best = i;
+        bestDiff = diff;
+      }
+    }
+    return best;
+  }
+
+  Future<void> _saveLocalCacheMaxSongs(int index) async {
+    try {
+      final prefs = await ref.read(appPreferencesProvider.future);
+      await prefs.setLocalCacheMaxSongs(_localCacheSongOptions[index]);
+      pushPreferencesToServer(ref.read(dioProvider));
+    } catch (e) {
+      if (mounted) {
+        ResponsiveSnackBar.showError(
+          context,
+          message: AppLocalizations.of(
+            context,
+          ).settingsCacheSaveConfigFailed(e.toString()),
+        );
+      }
+    }
   }
 
   @override
@@ -1104,6 +1144,41 @@ class _CacheManagerState extends ConsumerState<CacheManager> {
                   },
                   onChangeEnd: (value) {
                     _saveLocalCacheMaxSize(value.round());
+                  },
+                ),
+              ],
+
+              // 最大本地缓存首数滑动条（与容量上限并存，先到哪个就停）
+              if (_localConfigLoaded) ...[
+                const SizedBox(height: 8),
+                Text(
+                  l10n.settingsCacheMaxLocalSongs(
+                    _localCacheSongOptions[_localCacheMaxSongsIndex] == 0
+                        ? l10n.settingsCacheUnlimited
+                        : '${_localCacheSongOptions[_localCacheMaxSongsIndex]}',
+                  ),
+                  style: theme.textTheme.bodyMedium,
+                ),
+                Slider(
+                  value: _localCacheMaxSongsIndex.toDouble(),
+                  min: 0,
+                  max: (_localCacheSongOptions.length - 1).toDouble(),
+                  divisions: _localCacheSongOptions.length - 1,
+                  label:
+                      _localCacheSongOptions[_localCacheMaxSongsIndex] == 0
+                          ? l10n.settingsCacheUnlimited
+                          : '${_localCacheSongOptions[_localCacheMaxSongsIndex]}',
+                  semanticFormatterCallback: (value) {
+                    final n = _localCacheSongOptions[value.round()];
+                    return n == 0 ? l10n.settingsCacheUnlimited : '$n';
+                  },
+                  onChanged: (value) {
+                    setState(() {
+                      _localCacheMaxSongsIndex = value.round();
+                    });
+                  },
+                  onChangeEnd: (value) {
+                    _saveLocalCacheMaxSongs(value.round());
                   },
                 ),
               ],

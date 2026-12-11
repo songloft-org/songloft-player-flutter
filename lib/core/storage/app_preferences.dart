@@ -347,6 +347,14 @@ class AppPreferences {
     return _prefs.setInt(_localCacheMaxSizeKey, maxSize);
   }
 
+  /// 本地缓存首数上限（0 = 不限制）。与容量上限并存，先到哪个上限就停。
+  static const _localCacheMaxSongsKey = 'local_cache_max_songs';
+
+  int getLocalCacheMaxSongs() => _prefs.getInt(_localCacheMaxSongsKey) ?? 0;
+
+  Future<bool> setLocalCacheMaxSongs(int maxSongs) =>
+      _prefs.setInt(_localCacheMaxSongsKey, maxSongs < 0 ? 0 : maxSongs);
+
   // Device-only: URI grants must never be synced to another device/server.
   Map<String, dynamic>? _songCacheLocation() {
     final value = _prefs.getString('song_cache_location');

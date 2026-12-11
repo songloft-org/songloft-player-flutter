@@ -9096,6 +9096,42 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'无法打开 AirPlay 选择器。'**
   String get playerAirPlayUnavailable;
+
+  /// cache feature
+  ///
+  /// In zh, this message translates to:
+  /// **'本地缓存歌曲数上限: {count}'**
+  String settingsCacheMaxLocalSongs(String count);
+
+  /// No description provided for @settingsCacheUnlimited.
+  ///
+  /// In zh, this message translates to:
+  /// **'不限'**
+  String get settingsCacheUnlimited;
+
+  /// No description provided for @songCacheFolderAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'缓存本目录到本地'**
+  String get songCacheFolderAction;
+
+  /// cache feature
+  ///
+  /// In zh, this message translates to:
+  /// **'已缓存 {count} 首到本地'**
+  String songCacheFolderDone(String count);
+
+  /// cache feature
+  ///
+  /// In zh, this message translates to:
+  /// **'已缓存 {cached} 首，{skipped} 首因达到上限跳过'**
+  String songCacheFolderSkipped(String cached, String skipped);
+
+  /// cache feature
+  ///
+  /// In zh, this message translates to:
+  /// **'缓存完成，{count} 首失败'**
+  String songCacheFolderFailed(String count);
 }
 
 class _AppLocalizationsDelegate

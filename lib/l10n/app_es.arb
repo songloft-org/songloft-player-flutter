@@ -3044,5 +3044,15 @@
   "playerAbClear": "Borrar la repetición",
   "playerAbInvalidEnd": "Marca B al menos medio segundo después de A.",
   "playerAirPlay": "AirPlay",
-  "playerAirPlayUnavailable": "No se pudo abrir el selector de AirPlay."
+  "playerAirPlayUnavailable": "No se pudo abrir el selector de AirPlay.",
+  "settingsCacheMaxLocalSongs": "Máximo de canciones en caché: {count}",
+  "@settingsCacheMaxLocalSongs": {"description": "cache feature", "placeholders": {"count": {"type": "String"}}},
+  "settingsCacheUnlimited": "Sin límite",
+  "songCacheFolderAction": "Guardar esta carpeta sin conexión",
+  "songCacheFolderDone": "{count} canciones guardadas",
+  "@songCacheFolderDone": {"description": "cache feature", "placeholders": {"count": {"type": "String"}}},
+  "songCacheFolderSkipped": "{cached} guardadas, {skipped} omitidas (límite alcanzado)",
+  "@songCacheFolderSkipped": {"description": "cache feature", "placeholders": {"cached": {"type": "String"}, "skipped": {"type": "String"}}},
+  "songCacheFolderFailed": "Caché completada, {count} fallidas",
+  "@songCacheFolderFailed": {"description": "cache feature", "placeholders": {"count": {"type": "String"}}}
 }

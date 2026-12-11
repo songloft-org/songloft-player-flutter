@@ -5020,4 +5020,30 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get playerAirPlayUnavailable => '无法打开 AirPlay 选择器。';
+
+  @override
+  String settingsCacheMaxLocalSongs(String count) {
+    return '本地缓存歌曲数上限: $count';
+  }
+
+  @override
+  String get settingsCacheUnlimited => '不限';
+
+  @override
+  String get songCacheFolderAction => '缓存本目录到本地';
+
+  @override
+  String songCacheFolderDone(String count) {
+    return '已缓存 $count 首到本地';
+  }
+
+  @override
+  String songCacheFolderSkipped(String cached, String skipped) {
+    return '已缓存 $cached 首，$skipped 首因达到上限跳过';
+  }
+
+  @override
+  String songCacheFolderFailed(String count) {
+    return '缓存完成，$count 首失败';
+  }
 }

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/storage/song_cache_service.dart';
+import '../../auth/presentation/providers/auth_provider.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/responsive.dart';
 import '../../../l10n/app_localizations.dart';
@@ -15,6 +17,7 @@ import '../../../shared/widgets/error_view.dart';
 import '../../../shared/widgets/manage_tags_modal.dart';
 import '../../../shared/mixins/song_list_actions.dart';
 import '../../player/presentation/providers/player_provider.dart';
+import '../../settings/presentation/providers/song_cache_provider.dart';
 import '../../playlist/presentation/providers/playlist_view_provider.dart';
 import 'providers/folder_provider.dart';
 import 'providers/songs_provider.dart';
@@ -73,6 +76,57 @@ class _FolderContentPageState extends ConsumerState<FolderContentPage>
       if (mounted) {
         ResponsiveSnackBar.showError(context, message: e.toString());
       }
+    }
+  }
+
+  /// 把当前目录下的歌批量缓存到本机（容量/首数双上限，先到哪个就停）。
+  Future<void> _cacheFolder() async {
+    final l10n = AppLocalizations.of(context);
+    final state = ref.read(folderContentProvider(widget.path)).value;
+    if (state == null) return;
+
+    final pathPrefix = state.musicPath.isNotEmpty
+        ? '${state.musicPath}/${widget.path}/'
+        : '${widget.path}/';
+    final songs = await ref
+        .read(songsApiProvider)
+        .getSongs(pathPrefix: pathPrefix, limit: 10000);
+    if (songs.songs.isEmpty) {
+      if (mounted) {
+        ResponsiveSnackBar.show(context, message: l10n.libraryNoPlayableSongs);
+      }
+      return;
+    }
+
+    final prefs = await ref.read(appPreferencesProvider.future);
+    final quality = prefs.getAudioQuality();
+    final maxSize = prefs.getLocalCacheMaxSize();
+    final maxSongs = prefs.getLocalCacheMaxSongs();
+    final tag = 'dir:${widget.path}';
+
+    final result = await ref.read(songCacheProvider.notifier).cacheDirectory(
+      songs.songs,
+      tag: tag,
+      quality: quality,
+      maxSize: maxSize,
+      maxSongs: maxSongs,
+    );
+    if (!mounted) return;
+    if (result.failed > 0) {
+      ResponsiveSnackBar.showError(
+        context,
+        message: l10n.songCacheFolderFailed('${result.failed}'),
+      );
+    } else if (result.skipped > 0) {
+      ResponsiveSnackBar.show(
+        context,
+        message: l10n.songCacheFolderSkipped('${result.cached}', '${result.skipped}'),
+      );
+    } else {
+      ResponsiveSnackBar.showSuccess(
+        context,
+        message: l10n.songCacheFolderDone('${result.cached}'),
+      );
     }
   }
 
@@ -178,6 +232,11 @@ class _FolderContentPageState extends ConsumerState<FolderContentPage>
             icon: const Icon(Icons.play_circle_outline),
             tooltip: l10n.libraryPlayAll,
             onPressed: _playAll,
+          ),
+          IconButton(
+            icon: const Icon(Icons.download_for_offline_outlined),
+            tooltip: l10n.songCacheFolderAction,
+            onPressed: _cacheFolder,
           ),
         ],
       ),

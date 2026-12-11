@@ -378,6 +378,44 @@ void main() {
     expect(await private.list().toList(), isEmpty);
   });
 
+  group('song count limit', () {
+    test('cachedCount reflects indexed entries', () async {
+      await seed(3);
+      expect(service.cachedCount(), 3);
+    });
+
+    test('rejects new song when count limit reached', () async {
+      await seed(2);
+      await expectLater(
+        service.cache(song(3), tag: 'manual', maxSongs: 2),
+        throwsA(isA<SongCacheCountLimitExceeded>()),
+      );
+      expect(service.isCached(3), false);
+    });
+
+    test('already cached song does not consume new quota', () async {
+      await seed(1);
+      // 已达上限，但同首歌只是并入新标签，应放行。
+      await service.cache(song(1), tag: 'dir:Pop', maxSongs: 1);
+      expect(service.isCached(1), true);
+    });
+
+    test('maxSongs=0 means unlimited', () async {
+      await seed(2);
+      await service.cache(song(3), tag: 'manual', maxSongs: 0);
+      expect(service.isCached(3), true);
+    });
+
+    test('re-downloading a cache whose file was deleted is not blocked by count limit', () async {
+      final old = await seed(1);
+      await File(old.first.path).delete();
+      // 上限就是 1 首，且唯一那首的文件被外部删掉：这次是重下，不是新增。
+      await service.cache(song(1), tag: 'manual', maxSongs: 1);
+      expect(service.isCached(1), true);
+      expect(await File(service.entry(1)!.path).exists(), true);
+    });
+  });
+
   test('directory change rejects active migration', () async {
     await seed(1);
     await service.setDirectory(tree, 'Music');

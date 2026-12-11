@@ -2973,5 +2973,15 @@
   "playerAbClear": "Clear repeat",
   "playerAbInvalidEnd": "Set B at least half a second after A.",
   "playerAirPlay": "AirPlay",
-  "playerAirPlayUnavailable": "Could not open the AirPlay picker."
+  "playerAirPlayUnavailable": "Could not open the AirPlay picker.",
+  "settingsCacheMaxLocalSongs": "Max cached songs: {count}",
+  "@settingsCacheMaxLocalSongs": {"description": "cache feature", "placeholders": {"count": {"type": "String"}}},
+  "settingsCacheUnlimited": "Unlimited",
+  "songCacheFolderAction": "Cache this folder offline",
+  "songCacheFolderDone": "Cached {count} songs locally",
+  "@songCacheFolderDone": {"description": "cache feature", "placeholders": {"count": {"type": "String"}}},
+  "songCacheFolderSkipped": "Cached {cached} songs, {skipped} skipped (limit reached)",
+  "@songCacheFolderSkipped": {"description": "cache feature", "placeholders": {"cached": {"type": "String"}, "skipped": {"type": "String"}}},
+  "songCacheFolderFailed": "Cache finished, {count} failed",
+  "@songCacheFolderFailed": {"description": "cache feature", "placeholders": {"count": {"type": "String"}}}
 }

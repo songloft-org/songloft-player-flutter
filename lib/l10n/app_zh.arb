@@ -3082,5 +3082,15 @@
   "playerAbClear": "清除复读",
   "playerAbInvalidEnd": "B 点需比 A 点晚至少半秒。",
   "playerAirPlay": "AirPlay",
-  "playerAirPlayUnavailable": "无法打开 AirPlay 选择器。"
+  "playerAirPlayUnavailable": "无法打开 AirPlay 选择器。",
+  "settingsCacheMaxLocalSongs": "本地缓存歌曲数上限: {count}",
+  "@settingsCacheMaxLocalSongs": {"description": "cache feature", "placeholders": {"count": {"type": "String"}}},
+  "settingsCacheUnlimited": "不限",
+  "songCacheFolderAction": "缓存本目录到本地",
+  "songCacheFolderDone": "已缓存 {count} 首到本地",
+  "@songCacheFolderDone": {"description": "cache feature", "placeholders": {"count": {"type": "String"}}},
+  "songCacheFolderSkipped": "已缓存 {cached} 首，{skipped} 首因达到上限跳过",
+  "@songCacheFolderSkipped": {"description": "cache feature", "placeholders": {"cached": {"type": "String"}, "skipped": {"type": "String"}}},
+  "songCacheFolderFailed": "缓存完成，{count} 首失败",
+  "@songCacheFolderFailed": {"description": "cache feature", "placeholders": {"count": {"type": "String"}}}
 }
