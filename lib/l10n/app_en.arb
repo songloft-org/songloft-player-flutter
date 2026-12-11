@@ -700,6 +700,8 @@
   "libraryRenameFileSubtitle": "Rename the local audio file to the new title and write the title tag",
   "libraryVideoToggleTitle": "Video content",
   "libraryRadioMode": "Radio playback mode",
+  "libraryBypassCacheTitle": "Bypass media cache",
+  "libraryBypassCacheSubtitle": "Fetch the source on every play. Use this for links whose audio changes.",
   "libraryRadioModeAuto": "Automatic",
   "libraryRadioModeHls": "HLS",
   "libraryRadioModeFlv": "HTTP-FLV",

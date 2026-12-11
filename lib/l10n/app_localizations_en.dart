@@ -1493,6 +1493,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get libraryRadioMode => 'Radio playback mode';
 
   @override
+  String get libraryBypassCacheTitle => 'Bypass media cache';
+
+  @override
+  String get libraryBypassCacheSubtitle =>
+      'Fetch the source on every play. Use this for links whose audio changes.';
+
+  @override
   String get libraryRadioModeAuto => 'Automatic';
 
   @override

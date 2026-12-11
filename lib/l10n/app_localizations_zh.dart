@@ -1438,6 +1438,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get libraryRadioMode => '电台播放模式';
 
   @override
+  String get libraryBypassCacheTitle => '不使用媒体缓存';
+
+  @override
+  String get libraryBypassCacheSubtitle => '每次播放都读取源站内容，适用于音频会更新的固定链接。';
+
+  @override
   String get libraryRadioModeAuto => '自动';
 
   @override

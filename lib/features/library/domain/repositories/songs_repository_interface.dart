@@ -64,6 +64,7 @@ abstract class ISongsRepository {
     bool? isLive,
     bool? isVideo,
     RadioMode? radioMode,
+    bool? bypassCache,
   });
 
   /// 批量设置电台播放模式。

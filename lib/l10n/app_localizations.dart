@@ -2685,6 +2685,18 @@ abstract class AppLocalizations {
   /// **'电台播放模式'**
   String get libraryRadioMode;
 
+  /// No description provided for @libraryBypassCacheTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'不使用媒体缓存'**
+  String get libraryBypassCacheTitle;
+
+  /// No description provided for @libraryBypassCacheSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'每次播放都读取源站内容，适用于音频会更新的固定链接。'**
+  String get libraryBypassCacheSubtitle;
+
   /// No description provided for @libraryRadioModeAuto.
   ///
   /// In zh, this message translates to:

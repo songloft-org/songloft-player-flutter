@@ -133,6 +133,7 @@ class SongsRepository implements ISongsRepository {
     bool? isLive,
     bool? isVideo,
     RadioMode? radioMode,
+    bool? bypassCache,
   }) async {
     try {
       return await songsApi.updateSong(
@@ -146,6 +147,7 @@ class SongsRepository implements ISongsRepository {
         isLive: isLive,
         isVideo: isVideo,
         radioMode: radioMode,
+        bypassCache: bypassCache,
       );
     } on DioException catch (e) {
       throw _handleError(e);

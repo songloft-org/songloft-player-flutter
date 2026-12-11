@@ -383,6 +383,7 @@ class SongsApi {
     bool? isLive,
     bool? isVideo,
     RadioMode? radioMode,
+    bool? bypassCache,
   }) async {
     final data = <String, dynamic>{};
     if (title != null) data['title'] = title;
@@ -394,6 +395,7 @@ class SongsApi {
     if (isLive != null) data['is_live'] = isLive;
     if (isVideo != null) data['is_video'] = isVideo;
     if (radioMode != null) data['radio_mode'] = radioMode.value;
+    if (bypassCache != null) data['bypass_cache'] = bypassCache;
 
     final response = await dio.put<Map<String, dynamic>>(
       '${AppConfig.apiPrefix}/songs/$id',

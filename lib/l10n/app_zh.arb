@@ -808,6 +808,8 @@
   "libraryRenameFileSubtitle": "按新标题重命名本地音频文件，同时写入 title 标签",
   "libraryVideoToggleTitle": "视频内容",
   "libraryRadioMode": "电台播放模式",
+  "libraryBypassCacheTitle": "不使用媒体缓存",
+  "libraryBypassCacheSubtitle": "每次播放都读取源站内容，适用于音频会更新的固定链接。",
   "libraryRadioModeAuto": "自动",
   "libraryRadioModeHls": "HLS",
   "libraryRadioModeFlv": "HTTP-FLV",

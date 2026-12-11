@@ -23,6 +23,13 @@ import '../utils/url_helper.dart';
 import 'live_stream_headers.dart';
 import 'media_browse_data_source.dart';
 
+String _withPlaybackSession(String url, Song song, int generation) {
+  if (song.bypassCache != true) return url;
+  final separator = url.contains('?') ? '&' : '?';
+  final nonce = DateTime.now().microsecondsSinceEpoch.toRadixString(36);
+  return '$url${separator}play_session=$nonce-$generation';
+}
+
 /// Songloft 音频处理器 - 集成 audio_service 实现通知栏控制
 class SongloftAudioHandler extends BaseAudioHandler with SeekHandler {
   static const Duration _liveLoadTimeout = Duration(seconds: 18);
@@ -802,7 +809,7 @@ class SongloftAudioHandler extends BaseAudioHandler with SeekHandler {
       //   Bundle 本地模式除外：内嵌后端无 ffmpeg 会 503，且回环直出无网络 seek 开销。
       // - 其余：buildVideoUrl（media=video）后端直出原容器，保留画面供 media_kit 渲染，
       //   不做平台音频转码（转码 -vn 会丢画面）。
-      final String songUrl;
+      final String resolvedUrl;
       if (song.isVideo) {
         if (kIsWeb &&
             !AudioFormatHelper.isWebCompatibleVideo(
@@ -816,26 +823,29 @@ class SongloftAudioHandler extends BaseAudioHandler with SeekHandler {
           //   media=video 对 serveRadio 无效（被忽略），但保留以兼容网络视频歌曲（serveRemote 据此不丢画面）。
           //   video-hls 端点仅支持本地视频，对直播流会返回 400（songloft-org/songloft#480）。
           if (song.type == AppConstants.songTypeLocal) {
-            songUrl = UrlHelper.buildVideoHlsUrl(song.id);
+            resolvedUrl = UrlHelper.buildVideoHlsUrl(song.id);
           } else {
-            songUrl = UrlHelper.buildVideoUrl(song.url!);
+            resolvedUrl = UrlHelper.buildVideoUrl(song.url!);
           }
         } else if (!kIsWeb &&
             song.type == AppConstants.songTypeLocal &&
             !song.isLive &&
             !_isLocalEmbeddedBackend &&
             AudioFormatHelper.needsNativeVideoHls(song.format, song.filePath)) {
-          songUrl = UrlHelper.buildVideoHlsUrl(song.id, mediaVideoFlag: true);
+          resolvedUrl = UrlHelper.buildVideoHlsUrl(
+            song.id,
+            mediaVideoFlag: true,
+          );
         } else {
           // 原生端直出原容器（media=video，保留画面）。桌面直播带 hls=direct，
           // 避免直播切片经反代往返后过期 404（songloft-org/songloft#249、#480）。
-          songUrl = UrlHelper.buildVideoUrl(
+          resolvedUrl = UrlHelper.buildVideoUrl(
             song.url!,
             hlsDirect: isDesktopLive,
           );
         }
       } else {
-        songUrl = UrlHelper.buildSongUrl(
+        resolvedUrl = UrlHelper.buildSongUrl(
           song.url!,
           songFormat: song.format,
           quality: quality,
@@ -845,6 +855,7 @@ class SongloftAudioHandler extends BaseAudioHandler with SeekHandler {
         );
       }
 
+      final songUrl = _withPlaybackSession(resolvedUrl, song, generation);
       debugPrint('[Player] SongloftAudioHandler: song url: $songUrl');
       // 桌面直播的 UA/Referer 不放进 AudioSource.uri 的 headers（会触发 just_audio
       // 回环代理并踩中其 m3u8 子资源 key 缺陷），改由 tag 旁路直达 libmpv，
@@ -895,7 +906,12 @@ class SongloftAudioHandler extends BaseAudioHandler with SeekHandler {
         debugPrint('[Player] cache index unavailable: $error');
       }
       final cachedPath =
-          cacheLoaded ? await cache.resolvePlayablePath(song.id) : null;
+          cacheLoaded && song.bypassCache != true
+              ? await cache.resolvePlayablePath(
+                song.id,
+                mediaRevision: song.mediaRevision,
+              )
+              : null;
       if (!_isCurrentLoad(generation)) return;
       lastPlaybackSource =
           cachedPath != null
@@ -923,7 +939,11 @@ class SongloftAudioHandler extends BaseAudioHandler with SeekHandler {
       // 视频文件通常较大，同样走 AudioSource.uri：libmpv/原生后端直接支持网络流 seek，
       // 后端已有透明缓存；避免 LockCachingAudioSource 代理大文件 seek 的性能/句柄问题。
       final useLiveSource =
-          kIsWeb || song.isLive || isDirectStreamPlatform || song.isVideo;
+          kIsWeb ||
+          song.isLive ||
+          isDirectStreamPlatform ||
+          song.isVideo ||
+          song.bypassCache == true;
       if (cachedPath != null) {
         debugPrint(
           '[Player] SongloftAudioHandler: play from local cache: $cachedPath',
@@ -980,7 +1000,9 @@ class SongloftAudioHandler extends BaseAudioHandler with SeekHandler {
           if (!_isCurrentLoad(generation)) return;
           final normDir = Directory('${dir.path}/songloft_norm_cache');
           if (!normDir.existsSync()) normDir.createSync(recursive: true);
-          final cacheFile = File('${normDir.path}/${song.id}.audio');
+          final version =
+              song.mediaRevision == 0 ? '' : '-v${song.mediaRevision}';
+          final cacheFile = File('${normDir.path}/${song.id}$version.audio');
           if (cacheFile.existsSync()) {
             // 完整缓存命中（LockCachingAudioSource 已将 .part rename 为最终文件）
             source = ja.AudioSource.uri(Uri.file(cacheFile.path));
@@ -1066,11 +1088,15 @@ class SongloftAudioHandler extends BaseAudioHandler with SeekHandler {
     await _initFuture;
     if (!_isCurrentLoad(generation)) return;
     if (song.url == null || song.url!.isEmpty) return;
-    final url = UrlHelper.buildSongUrl(
-      song.url!,
-      songFormat: song.format,
-      quality: quality,
-      audioTrack: trackIndex,
+    final url = _withPlaybackSession(
+      UrlHelper.buildSongUrl(
+        song.url!,
+        songFormat: song.format,
+        quality: quality,
+        audioTrack: trackIndex,
+      ),
+      song,
+      generation,
     );
     debugPrint('[Player] switchWebAudioTrack: track=$trackIndex url=$url');
     final source = ja.AudioSource.uri(Uri.parse(url));

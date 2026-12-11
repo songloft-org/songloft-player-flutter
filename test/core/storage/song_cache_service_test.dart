@@ -448,6 +448,24 @@ void main() {
     expect(service.isCached(2), true);
   });
 
+  test(
+    'new media revision replaces the old copy and retains its tags',
+    () async {
+      final old = (await seed(1)).single;
+      expect(await service.resolvePlayablePath(1, mediaRevision: 2), isNull);
+
+      await service.cache(song(1).copyWith(mediaRevision: 2), tag: 'manual');
+
+      final restarted = createService();
+      final fresh = await restarted.resolvePlayablePath(1, mediaRevision: 2);
+      expect(fresh, isNotNull);
+      expect(fresh, isNot(old.path));
+      expect(await restarted.resolvePlayablePath(1), isNull);
+      expect(restarted.entry(1)?.sourceTags, {'manual', 'pl:7'});
+      expect(await File(old.path).exists(), isFalse);
+    },
+  );
+
   for (final playlistOnly in [false, true]) {
     test(
       'partial ${playlistOnly ? 'playlist' : 'full'} cleanup persists successful deletions',

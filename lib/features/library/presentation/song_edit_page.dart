@@ -34,10 +34,14 @@ class _SongEditPageState extends ConsumerState<SongEditPage> {
   bool _renameFile = true; // 本地歌曲：改标题时同步重命名文件，默认开启
   bool _isVideo = false; // 网络歌曲/电台：是否含视频画面（不走扫描 ffprobe，需手动声明）
   RadioMode _radioMode = RadioMode.automatic;
+  bool _bypassCache = false;
 
   bool get isEditMode => widget.song != null;
   bool get isRadio => widget.songType == AppConstants.songTypeRadio;
   bool get isLocal => widget.songType == AppConstants.songTypeLocal;
+  bool get canBypassCache =>
+      widget.song?.type == AppConstants.songTypeRemote &&
+      widget.song?.bypassCache != null;
 
   /// 插件音源网络歌曲：DB 的 url 为空（靠 source_data 播放），序列化后 source_url 也为空。
   /// 这类歌曲没有可编辑的直链 URL，编辑时隐藏 URL 字段、也不回传 url，
@@ -71,6 +75,7 @@ class _SongEditPageState extends ConsumerState<SongEditPage> {
     );
     _isVideo = widget.song?.isVideo ?? false;
     _radioMode = widget.song?.radioMode ?? RadioMode.automatic;
+    _bypassCache = widget.song?.bypassCache ?? false;
     if (isEditMode) {
       _loadSongArtists();
     }
@@ -353,6 +358,14 @@ class _SongEditPageState extends ConsumerState<SongEditPage> {
                       if (value != null) setState(() => _radioMode = value);
                     },
                   ),
+                if (canBypassCache)
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: _bypassCache,
+                    onChanged: (value) => setState(() => _bypassCache = value),
+                    title: Text(l10n.libraryBypassCacheTitle),
+                    subtitle: Text(l10n.libraryBypassCacheSubtitle),
+                  ),
                 if (!isRadio || _radioMode != RadioMode.audioOnly)
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
@@ -594,6 +607,10 @@ class _SongEditPageState extends ConsumerState<SongEditPage> {
           radioMode:
               isRadio && _radioMode != widget.song!.radioMode
                   ? _radioMode
+                  : null,
+          bypassCache:
+              canBypassCache && _bypassCache != widget.song!.bypassCache
+                  ? _bypassCache
                   : null,
         );
         // 同步结构化参与歌手（song_artists）。

@@ -74,6 +74,7 @@ Uri songCachePlayableUri(String location) =>
 /// 才真正删除本地文件，避免清除某个歌单时误删另一来源仍需要的文件。
 class CachedSongEntry {
   final int songId;
+  final int mediaRevision;
   final String path;
 
   /// Null for legacy/default files; SAF entries retain their granting tree.
@@ -100,6 +101,7 @@ class CachedSongEntry {
     required this.artist,
     required this.sourceTags,
     this.storageDirectory,
+    this.mediaRevision = 0,
   });
 
   CachedSongEntry copyWith({
@@ -109,6 +111,7 @@ class CachedSongEntry {
     bool privateStorage = false,
   }) => CachedSongEntry(
     songId: songId,
+    mediaRevision: mediaRevision,
     path: path ?? this.path,
     storageDirectory:
         privateStorage ? null : storageDirectory ?? this.storageDirectory,
@@ -123,6 +126,7 @@ class CachedSongEntry {
 
   Map<String, dynamic> toJson() => {
     'song_id': songId,
+    if (mediaRevision != 0) 'media_revision': mediaRevision,
     'path': path,
     if (storageDirectory != null) 'storage_directory': storageDirectory,
     'format': format,
@@ -137,6 +141,7 @@ class CachedSongEntry {
   factory CachedSongEntry.fromJson(Map<String, dynamic> json) {
     return CachedSongEntry(
       songId: json['song_id'] as int,
+      mediaRevision: json['media_revision'] as int? ?? 0,
       path: json['path'] as String,
       storageDirectory: json['storage_directory'] as String?,
       format: json['format'] as String?,
@@ -311,11 +316,14 @@ class SongCacheService {
   CachedSongEntry? entry(int songId) => _index[songId];
 
   /// 返回可播放的本地文件路径；文件已被外部删除时惰性清理索引并返回 null。
-  Future<String?> resolvePlayablePath(int songId) async {
+  Future<String?> resolvePlayablePath(
+    int songId, {
+    int mediaRevision = 0,
+  }) async {
     if (kIsWeb) return null;
     await load();
     final e = _index[songId];
-    if (e == null) return null;
+    if (e == null || e.mediaRevision != mediaRevision) return null;
     final status = await _status(e);
     if (status == 'available') return e.path;
     if (status == 'unavailable') throw SongCacheStorageUnavailable();
@@ -409,7 +417,9 @@ class SongCacheService {
     final existingStatus =
         existing == null ? 'missing' : await _status(existing);
     if (existingStatus == 'unavailable') throw SongCacheStorageUnavailable();
-    if (existing != null && existingStatus == 'available') {
+    if (existing != null &&
+        existingStatus == 'available' &&
+        existing.mediaRevision == song.mediaRevision) {
       if (!existing.sourceTags.contains(tag)) {
         final updated = existing.copyWith(
           sourceTags: {...existing.sourceTags, tag},
@@ -473,6 +483,7 @@ class SongCacheService {
       );
       final entry = CachedSongEntry(
         songId: song.id,
+        mediaRevision: song.mediaRevision,
         path: partPath,
         storageDirectory: _directory,
         format: ext,
@@ -481,7 +492,7 @@ class SongCacheService {
         cachedAt: DateTime.now(),
         title: song.title,
         artist: song.artist,
-        sourceTags: {tag},
+        sourceTags: {...?existing?.sourceTags, tag},
       );
       if (_directory != null) {
         copying = true;
@@ -503,6 +514,16 @@ class SongCacheService {
         ..._index,
         song.id: entry.copyWith(path: committedPath),
       });
+      final priorPath = existing?.path;
+      if (existingStatus == 'available' &&
+          priorPath != null &&
+          priorPath != committedPath) {
+        try {
+          await _deleteFile(priorPath);
+        } catch (error) {
+          debugPrint('[SongCache] old media revision cleanup failed: $error');
+        }
+      }
       committedPath = null; // Index now owns this file.
     } catch (e) {
       if (committedPath != null) await _deleteFile(committedPath);

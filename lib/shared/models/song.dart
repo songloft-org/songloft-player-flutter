@@ -39,6 +39,8 @@ class Song {
   final String? sourceCoverUrl;
   final bool isLive;
   final bool isVideo; // 是否含真实视频轨（后端 ffprobe 探测），据此渲染画面/选择投屏 mime
+  final bool? bypassCache;
+  final int mediaRevision;
   final RadioMode radioMode;
   final DateTime addedAt;
   final DateTime updatedAt;
@@ -67,6 +69,8 @@ class Song {
     this.sourceCoverUrl,
     this.isLive = false,
     this.isVideo = false,
+    this.bypassCache,
+    this.mediaRevision = 0,
     this.radioMode = RadioMode.automatic,
     required this.addedAt,
     required this.updatedAt,
@@ -97,6 +101,8 @@ class Song {
       sourceCoverUrl: json['source_cover_url'] as String?,
       isLive: json['is_live'] as bool? ?? false,
       isVideo: json['is_video'] as bool? ?? false,
+      bypassCache: json['bypass_cache'] as bool?,
+      mediaRevision: json['media_revision'] as int? ?? 0,
       radioMode: RadioMode.fromJson(json['radio_mode']),
       addedAt:
           json['added_at'] != null
@@ -134,6 +140,8 @@ class Song {
       'source_cover_url': sourceCoverUrl,
       'is_live': isLive,
       'is_video': isVideo,
+      if (bypassCache != null) 'bypass_cache': bypassCache,
+      if (mediaRevision != 0) 'media_revision': mediaRevision,
       if (radioMode != RadioMode.automatic) 'radio_mode': radioMode.value,
       'added_at': addedAt.toIso8601String(),
       'updated_at': updatedAt.toIso8601String(),
@@ -164,6 +172,8 @@ class Song {
     String? sourceCoverUrl,
     bool? isLive,
     bool? isVideo,
+    bool? bypassCache,
+    int? mediaRevision,
     RadioMode? radioMode,
     DateTime? addedAt,
     DateTime? updatedAt,
@@ -192,6 +202,8 @@ class Song {
       sourceCoverUrl: sourceCoverUrl ?? this.sourceCoverUrl,
       isLive: isLive ?? this.isLive,
       isVideo: isVideo ?? this.isVideo,
+      bypassCache: bypassCache ?? this.bypassCache,
+      mediaRevision: mediaRevision ?? this.mediaRevision,
       radioMode: radioMode ?? this.radioMode,
       addedAt: addedAt ?? this.addedAt,
       updatedAt: updatedAt ?? this.updatedAt,
