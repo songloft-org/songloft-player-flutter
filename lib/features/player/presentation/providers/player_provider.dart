@@ -1087,38 +1087,11 @@ class PlayerNotifier extends Notifier<PlayerState> {
   /// 播放上一首
   Future<void> playPrev() async {
     _retryPolicy.recordSuccess();
-    debugPrint(
-      '[Player] playPrev: currentIndex: ${state.currentIndex}, currentTime: ${state.currentTime.inSeconds}s',
-    );
-    if (state.playlist.isEmpty) {
-      debugPrint('[Player] playPrev: playlist is empty');
-      return;
-    }
-
-    // 如果当前播放超过 3 秒，重新开始当前歌曲
-    final casting = ref.read(dlnaStateProvider);
-    final position = casting.isCasting ? casting.position : state.currentTime;
-    if (state.playMode != PlayMode.random && position.inSeconds > 3) {
-      debugPrint('[Player] playPrev: seeking to start of current song');
-      await seek(Duration.zero);
-      return;
-    }
-
     final prevIdx = _modeResolver.prevIndex(
       currentIndex: state.currentIndex,
       length: state.playlist.length,
-      currentPosition: position,
     );
-    if (prevIdx == null) {
-      debugPrint('[Player] playPrev: no prev index, seeking to start');
-      await seek(Duration.zero);
-      return;
-    }
-    if (prevIdx == state.currentIndex) {
-      debugPrint('[Player] playPrev: same index, seeking to start');
-      await seek(Duration.zero);
-      return;
-    }
+    if (prevIdx == null || prevIdx == state.currentIndex) return;
     debugPrint(
       '[Player] playPrev: prevIndex: $prevIdx (mode: ${state.playMode})',
     );

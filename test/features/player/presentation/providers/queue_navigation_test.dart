@@ -398,12 +398,47 @@ void main() {
       await player.playNext();
       final second = container.read(playerStateProvider).currentSong!.id;
       expect(second, isNot(1));
+      audio.positions.add(const Duration(seconds: 15));
       await player.playPrev();
       expect(audio.played, [1, second, 1]);
       await player.playNext();
       expect(audio.played, [1, second, 1, second]);
     },
   );
+
+  test('previous switches tracks regardless of playback position', () async {
+    await player.setPlayMode(PlayMode.order);
+    await player.playPlaylist([_song(1), _song(2)]);
+    await player.playNext();
+    audio.positions.add(const Duration(seconds: 15));
+
+    await player.playPrev();
+    expect(audio.played, [1, 2, 1]);
+    expect(audio.seeks, isEmpty);
+
+    audio.positions.add(const Duration(seconds: 15));
+    await player.playPrev();
+    expect(audio.played, [1, 2, 1]);
+    expect(audio.seeks, isEmpty);
+    expect(
+      container.read(playerStateProvider).currentTime,
+      const Duration(seconds: 15),
+    );
+  });
+
+  for (final mode in [PlayMode.single, PlayMode.singlePlay]) {
+    test('direct previous navigates in ${mode.name} mode', () async {
+      await player.setPlayMode(mode);
+      await player.playPlaylist([_song(1), _song(2)], startIndex: 1);
+      audio.positions.add(const Duration(seconds: 15));
+
+      await player.playPrev();
+
+      final state = container.read(playerStateProvider);
+      expect(state.currentSong?.id, 1);
+      expect(state.playMode, mode);
+    });
+  }
 
   test('latest scheduled song plays first, then earlier requests', () async {
     await player.setPlayMode(PlayMode.random);

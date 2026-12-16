@@ -1,5 +1,10 @@
 # Flutter Client Development Lessons
 
+### Verify playback modes when changing Previous track behavior
+
+- [songloft-org/songloft#639](https://github.com/songloft-org/songloft/issues/639) used baseline `6cb3a12`. In repeat-one and play-single modes, Flutter selected the current track even at the beginning. Cover playback past the old restart threshold, manual navigation in single-track modes, and the first track in the queue when testing Previous. On the baseline, pressing Previous 15 seconds into track two restarted it. The change switches to track one in a single press and keeps the position when already at the start of the queue. Seen 1× (2026-12-16).
+- Static analysis, all 881 tests, and the embedded Web build passed on Linux x86_64 with Flutter 3.41.5 and source and test digest `d02bba7ccdd3`. Docker Chrome 121 played two tracks against a local server at widths of 390 and 1180 px. One press at 8.60 and 8.99 seconds into track two, respectively, switched to track one. Native device verification is pending.
+
 ### Keep detail pages opened from the full player on the same Navigator
 
 - [songloft-org/songloft#619](https://github.com/songloft-org/songloft/issues/619) used baseline `bb16282`. Pushing a library ShellRoute detail page directly from the root-navigator player reused the library Navigator's key. The song request returned 200 in Chrome while the detail pane stayed blank. An isolated regression reproduced the Navigator's `keyReservation` assertion.

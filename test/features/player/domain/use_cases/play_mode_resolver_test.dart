@@ -124,96 +124,44 @@ void main() {
     });
 
     group('prevIndex', () {
-      test('returns currentIndex when position > 3 seconds', () {
-        final resolver = PlayModeResolver(mode: PlayMode.order);
-        final result = resolver.prevIndex(
-          currentIndex: 3,
-          length: 5,
-          currentPosition: const Duration(seconds: 4),
-        );
-        expect(result, 3);
-      });
-
-      test('returns currentIndex when position is exactly > 3 seconds', () {
-        final resolver = PlayModeResolver(mode: PlayMode.loop);
-        final result = resolver.prevIndex(
-          currentIndex: 2,
-          length: 5,
-          currentPosition: const Duration(seconds: 4),
-        );
-        expect(result, 2);
-      });
-
-      test('does not return currentIndex when position <= 3 seconds', () {
-        final resolver = PlayModeResolver(mode: PlayMode.order);
-        final result = resolver.prevIndex(
-          currentIndex: 3,
-          length: 5,
-          currentPosition: const Duration(seconds: 3),
-        );
-        expect(result, 2);
-      });
-
       test('order mode: returns previous index', () {
         final resolver = PlayModeResolver(mode: PlayMode.order);
-        final result = resolver.prevIndex(
-          currentIndex: 3,
-          length: 5,
-          currentPosition: Duration.zero,
-        );
+        final result = resolver.prevIndex(currentIndex: 3, length: 5);
         expect(result, 2);
       });
 
       test('order mode: returns null at beginning', () {
         final resolver = PlayModeResolver(mode: PlayMode.order);
-        final result = resolver.prevIndex(
-          currentIndex: 0,
-          length: 5,
-          currentPosition: Duration.zero,
-        );
+        final result = resolver.prevIndex(currentIndex: 0, length: 5);
         expect(result, isNull);
       });
 
       test('loop mode: wraps around to end', () {
         final resolver = PlayModeResolver(mode: PlayMode.loop);
-        final result = resolver.prevIndex(
-          currentIndex: 0,
-          length: 5,
-          currentPosition: Duration.zero,
-        );
+        final result = resolver.prevIndex(currentIndex: 0, length: 5);
         expect(result, 4);
       });
 
-      test('single mode: returns current index', () {
-        final resolver = PlayModeResolver(mode: PlayMode.single);
-        final result = resolver.prevIndex(
-          currentIndex: 2,
-          length: 5,
-          currentPosition: Duration.zero,
-        );
-        expect(result, 2);
-      });
+      for (final mode in [PlayMode.single, PlayMode.singlePlay]) {
+        test('${mode.name} mode: returns previous index', () {
+          final resolver = PlayModeResolver(mode: mode);
+          expect(resolver.prevIndex(currentIndex: 2, length: 5), 1);
+          expect(resolver.prevIndex(currentIndex: 0, length: 5), isNull);
+        });
+      }
 
       test('random mode: returns null without playback history', () {
         final resolver = PlayModeResolver(
           mode: PlayMode.random,
           random: Random(42),
         );
-        final result = resolver.prevIndex(
-          currentIndex: 2,
-          length: 5,
-          currentPosition: Duration.zero,
-        );
+        final result = resolver.prevIndex(currentIndex: 2, length: 5);
         expect(result, isNull);
       });
 
       test('empty list (length=0) returns null', () {
         final resolver = PlayModeResolver(mode: PlayMode.order);
-        final result = resolver.prevIndex(
-          currentIndex: 0,
-          length: 0,
-          currentPosition: Duration.zero,
-        );
+        final result = resolver.prevIndex(currentIndex: 0, length: 0);
         expect(result, isNull);
       });
     });
@@ -364,13 +312,10 @@ void main() {
         }
       });
 
-      int? previous(int current) => resolver.prevIndex(
-        currentIndex: current,
-        length: 5,
-        currentPosition: const Duration(seconds: 90),
-      );
+      int? previous(int current) =>
+          resolver.prevIndex(currentIndex: current, length: 5);
 
-      test('previous follows actual order even after three seconds', () {
+      test('previous follows actual play order', () {
         expect(previous(1), 3);
         resolver.markPlayed(3);
         expect(previous(3), 0);
@@ -456,14 +401,7 @@ void main() {
         'deleting a history song skips it, without clearing older history',
         () {
           resolver.remapQueue({0: 0, 1: 1, 2: 2, 4: 3});
-          expect(
-            resolver.prevIndex(
-              currentIndex: 1,
-              length: 4,
-              currentPosition: Duration.zero,
-            ),
-            0,
-          );
+          expect(resolver.prevIndex(currentIndex: 1, length: 4), 0);
         },
       );
 
@@ -540,11 +478,7 @@ void main() {
           mode: PlayMode.random,
           random: Random(42),
         );
-        final result = resolver.prevIndex(
-          currentIndex: 0,
-          length: 1,
-          currentPosition: Duration.zero,
-        );
+        final result = resolver.prevIndex(currentIndex: 0, length: 1);
         expect(result, isNull);
       });
 

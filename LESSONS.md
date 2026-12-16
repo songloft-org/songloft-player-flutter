@@ -1,5 +1,10 @@
 # Flutter 客户端开发经验
 
+### 验证「上一首」时核对播放模式
+
+- [songloft-org/songloft#639](https://github.com/songloft-org/songloft/issues/639) 基线 `6cb3a12`。Flutter 的单曲循环和单曲播放即使刚开始也会选回本曲。修改上一首时，要分别覆盖超过旧进度阈值、单曲模式的手动回退和队列首曲。基线在第二首播放到 15 秒时仍会重播第二首。修订后按一次切回第一首，已在首曲时保持当前进度。Seen 1× (2026-12-16)。
+- Linux x86_64、Flutter 3.41.5 上静态分析、881 项测试和嵌入式 Web 构建通过。未提交源码与测试摘要 `d02bba7ccdd3`。Docker Chrome 121 在 390 和 1180 px 视口用本地后端播放两首测试曲。在第二首分别播放到 8.60 和 8.99 秒时，按一次切回第一首。原生设备待验。
+
 ### 全屏播放器的详情页使用同一个 Navigator
 
 - [songloft-org/songloft#619](https://github.com/songloft-org/songloft/issues/619) 基于 `bb16282`。从根导航器的全屏播放器直接 push 曲库 ShellRoute 的详情页时，重复使用了曲库导航器的 key。Chrome 上曲目请求返回 200，详情区域仍为空白。隔离回归在同一路径复现了 Navigator 的 `keyReservation` 断言。

@@ -125,14 +125,8 @@ class PlayModeResolver {
     }
   }
 
-  /// 根据当前模式计算上一首索引。
-  /// 非随机模式超过 3 秒时重播当前曲；随机模式始终按实际播放历史回退。
-  /// 返回 null 表示无法再往前（顺序模式在第一首且 position <= 3s）。
-  int? prevIndex({
-    required int currentIndex,
-    required int length,
-    required Duration currentPosition,
-  }) {
+  /// 计算手动上一首的索引。随机模式按实际播放历史回退。
+  int? prevIndex({required int currentIndex, required int length}) {
     if (length <= 0) return null;
 
     if (_mode == PlayMode.random) {
@@ -150,20 +144,13 @@ class PlayModeResolver {
     }
     _navigationCursor = null;
 
-    // 超过 3 秒，重播当前歌曲（seek to start）
-    if (currentPosition.inSeconds > 3) {
-      return currentIndex;
-    }
-
     switch (_mode) {
       case PlayMode.order:
-        final prev = currentIndex - 1;
-        return prev >= 0 ? prev : null;
-      case PlayMode.loop:
-        return (currentIndex - 1 + length) % length;
       case PlayMode.single:
       case PlayMode.singlePlay:
-        return currentIndex;
+        return currentIndex > 0 ? currentIndex - 1 : null;
+      case PlayMode.loop:
+        return (currentIndex - 1 + length) % length;
       case PlayMode.random:
         return null; // 随机模式已在上方按历史处理。
     }
