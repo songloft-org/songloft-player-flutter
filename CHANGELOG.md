@@ -2,6 +2,26 @@
 
 此文件记录 Songloft Flutter 客户端的版本变更，仅提供中文版本。版本 tag 的 Release 发布成功后，由 CI 根据 Conventional Commits 分类追加记录并提交到 `main`；滚动 dev 记录见 [GitHub Releases](https://github.com/songloft-org/songloft-player-flutter/releases/tag/dev)。
 
+## [v2.13.16] - 2026-12-20
+### :sparkles: 新增功能
+- [`663fa7b`](https://github.com/songloft-org/songloft-player-flutter/commit/663fa7b2d4b0ed49a9b21cd0231896e6e3e0dd99) - **player**: 从播放页和曲库直达歌手与专辑 *(提交者 [@hanxi](https://github.com/hanxi))*
+- [`6cb3a12`](https://github.com/songloft-org/songloft-player-flutter/commit/6cb3a12442f0faf6833c435ff27b9924895a0f1d) - **player**: 支持固定链接绕过媒体缓存 *(提交者 [@hanxi](https://github.com/hanxi))*
+- [`248f960`](https://github.com/songloft-org/songloft-player-flutter/commit/248f960110e2bc57b8ad80ae167063cc2a9edc68) - **plugin**: 支持插件文件保存到手机 *(提交者 [@hanxi](https://github.com/hanxi))*
+
+### :bug: 问题修复
+- [`bb16282`](https://github.com/songloft-org/songloft-player-flutter/commit/bb16282bd205b4e875125e5726a95c38889a43d6) - **windows**: 随包提供 VC++ 运行库 *(提交者 [@hanxi](https://github.com/hanxi))*
+- [`956e037`](https://github.com/songloft-org/songloft-player-flutter/commit/956e0373491bcc5585fa5b8d2c39a7824a35eae5) - **android**: 不再上报无对应队列的 queueIndex，修复蓝牙车机标题歌词连续播放时不刷新 *(提交者 [@tonkevip](https://github.com/tonkevip))*
+- [`f69efce`](https://github.com/songloft-org/songloft-player-flutter/commit/f69efcee31a12d6d5b77a13af016069b1d27f70b) - **backup**: 显示歌单导入跳过数 *(提交者 [@hanxi](https://github.com/hanxi))*
+- [`3a48324`](https://github.com/songloft-org/songloft-player-flutter/commit/3a483242bc0758ba7ed782242ca13f3852e2fdc8) - **player**: 上一首直接切换曲目 *(提交者 [@hanxi](https://github.com/hanxi))*
+
+### :memo: 文档更新
+- [`13db434`](https://github.com/songloft-org/songloft-player-flutter/commit/13db434c14da9c732944f842082f1986337af394) - **changelog**: 更新 v2.13.15 变更记录 *(提交者 [@github-actions[bot]](https://github.com/apps/github-actions))*
+- [`a81b28d`](https://github.com/songloft-org/songloft-player-flutter/commit/a81b28d0d54b2438d8c2ae82d8aca478c20be166) - **flutter**: 更新构建说明并清理品牌引用 *(提交者 [@hanxi](https://github.com/hanxi))*
+
+### :wrench: 维护工作
+- [`a329762`](https://github.com/songloft-org/songloft-player-flutter/commit/a3297624ff37644acece55be04f45a7386e5c161) - release version 2.13.16 *(提交者 [@hanxi](https://github.com/hanxi))*
+
+
 ## [v2.13.15] - 2026-12-04
 ### :sparkles: 新增功能
 - [`065a3ec`](https://github.com/songloft-org/songloft-player-flutter/commit/065a3ecd751dee752c59c819e07216d67df2e42a) - **settings**: 接入插件出站限制开关 *(提交者 [@hanxi](https://github.com/hanxi))*
@@ -246,3 +266,4 @@
 [v2.13.13]: https://github.com/songloft-org/songloft-player-flutter/compare/v2.13.12...v2.13.13
 [v2.13.14]: https://github.com/songloft-org/songloft-player-flutter/compare/v2.13.13...v2.13.14
 [v2.13.15]: https://github.com/songloft-org/songloft-player-flutter/compare/v2.13.14...v2.13.15
+[v2.13.16]: https://github.com/songloft-org/songloft-player-flutter/compare/v2.13.15...v2.13.16
