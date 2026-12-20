@@ -641,6 +641,11 @@
       }
     }
   },
+  "jspluginInstallQueued": "等待安装…",
+  "jspluginInstallDownloading": "下载中…",
+  "jspluginInstallInstalling": "安装中…",
+  "jspluginInstallActivating": "启用中…",
+  "jspluginInstallProgressTimeout": "等待安装结果超时",
   "jspluginConflictDialogTitle": "替换已安装的插件？",
   "jspluginConflictDialogBody": "插件标识「{entryPath}」已被 {plugin} 占用。安装本插件会替换掉它，且新插件会继承原插件保存的数据。此操作无法撤销。",
   "@jspluginConflictDialogBody": {

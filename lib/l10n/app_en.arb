@@ -533,6 +533,11 @@
       }
     }
   },
+  "jspluginInstallQueued": "Queued…",
+  "jspluginInstallDownloading": "Downloading…",
+  "jspluginInstallInstalling": "Installing…",
+  "jspluginInstallActivating": "Activating…",
+  "jspluginInstallProgressTimeout": "Timed out waiting for the installation result",
   "jspluginConflictDialogTitle": "Replace the installed plugin?",
   "jspluginConflictDialogBody": "The identifier \"{entryPath}\" is already used by {plugin}. Installing this plugin replaces it, and the replacement inherits the original plugin's stored data. This cannot be undone.",
   "@jspluginConflictDialogBody": {

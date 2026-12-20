@@ -554,6 +554,11 @@
       }
     }
   },
+  "jspluginInstallQueued": "En cola…",
+  "jspluginInstallDownloading": "Descargando…",
+  "jspluginInstallInstalling": "Instalando…",
+  "jspluginInstallActivating": "Activando…",
+  "jspluginInstallProgressTimeout": "Se agotó el tiempo de espera del resultado de la instalación",
   "jspluginConflictDialogTitle": "¿Reemplazar el plugin instalado?",
   "jspluginConflictDialogBody": "El identificador \"{entryPath}\" ya lo usa {plugin}. Instalar este plugin lo reemplaza, y el reemplazo hereda los datos almacenados del plugin original. Esto no se puede deshacer.",
   "@jspluginConflictDialogBody": {

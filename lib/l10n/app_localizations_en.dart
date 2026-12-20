@@ -1168,6 +1168,22 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get jspluginInstallQueued => 'Queued…';
+
+  @override
+  String get jspluginInstallDownloading => 'Downloading…';
+
+  @override
+  String get jspluginInstallInstalling => 'Installing…';
+
+  @override
+  String get jspluginInstallActivating => 'Activating…';
+
+  @override
+  String get jspluginInstallProgressTimeout =>
+      'Timed out waiting for the installation result';
+
+  @override
   String get jspluginConflictDialogTitle => 'Replace the installed plugin?';
 
   @override

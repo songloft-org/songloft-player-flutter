@@ -1119,6 +1119,21 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get jspluginInstallQueued => '等待安装…';
+
+  @override
+  String get jspluginInstallDownloading => '下载中…';
+
+  @override
+  String get jspluginInstallInstalling => '安装中…';
+
+  @override
+  String get jspluginInstallActivating => '启用中…';
+
+  @override
+  String get jspluginInstallProgressTimeout => '等待安装结果超时';
+
+  @override
   String get jspluginConflictDialogTitle => '替换已安装的插件？';
 
   @override

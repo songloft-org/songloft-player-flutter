@@ -7,10 +7,12 @@ import '../../../../core/network/base_url_provider.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/utils/responsive_snackbar.dart';
 import '../../../settings/presentation/providers/settings_provider.dart';
+import '../../data/jsplugin_api.dart';
 import '../../domain/github_plugin.dart';
 import '../providers/github_discovery_provider.dart';
 import '../providers/jsplugin_provider.dart';
 import 'github_discovery_icon.dart';
+import 'registry_install_progress.dart';
 
 class GithubPluginDetail extends ConsumerStatefulWidget {
   final GithubPlugin plugin;
@@ -21,6 +23,7 @@ class GithubPluginDetail extends ConsumerStatefulWidget {
 
 class _GithubPluginDetailState extends ConsumerState<GithubPluginDetail> {
   bool _installing = false;
+  RegistryInstallStage? _installStage;
 
   Future<void> _open(String address) async {
     final l10n = AppLocalizations.of(context);
@@ -71,7 +74,10 @@ class _GithubPluginDetailState extends ConsumerState<GithubPluginDetail> {
     final version = local?.manifest.version ?? occupied?.version ?? '';
     if (same && version == plugin.manifest.version) return;
     final replacing = (local != null || occupied != null) && !same;
-    setState(() => _installing = true);
+    setState(() {
+      _installing = true;
+      _installStage = null;
+    });
     try {
       final confirmed = await showDialog<bool>(
         context: context,
@@ -132,17 +138,43 @@ class _GithubPluginDetailState extends ConsumerState<GithubPluginDetail> {
       }
       final proxy = ref.read(githubProxyProvider).value ?? '';
       final installs = ref.read(githubDiscoveryInstallsProvider.notifier);
-      final result = await ref
-          .read(jsPluginApiProvider)
-          .installFromRegistry(
+      final api = ref.read(jsPluginApiProvider);
+      Future<JSPluginUploadResponse> submit(bool overwrite) =>
+          api.installFromRegistry(
             downloadUrl: plugin.downloadUrl,
             githubProxy: proxy.isEmpty ? null : proxy,
-            overwrite: occupied != null || local != null,
+            overwrite: overwrite,
+            onProgress: (stage) {
+              if (mounted) setState(() => _installStage = stage);
+            },
           );
+      bool stillCurrent() =>
+          mounted &&
+          server == ref.read(baseUrlProvider) &&
+          identical(api, ref.read(jsPluginApiProvider)) &&
+          widget.plugin.downloadUrl == plugin.downloadUrl;
+      JSPluginUploadResponse result;
+      try {
+        result = await submit(replacing);
+      } on ApiException catch (error) {
+        if (error.statusCode != 409 || replacing) rethrow;
+        if (!mounted || !stillCurrent()) return;
+        final confirmed = await confirmRegistryOverwrite(
+          context,
+          message: error.message,
+        );
+        if (!confirmed || !stillCurrent()) return;
+        result = await submit(true);
+      }
+      if (!stillCurrent()) return;
       if (result.success > 0) {
         if (!installs.installed(plugin, server: server)) return;
         if (mounted) {
-          ResponsiveSnackBar.showSuccess(context, message: result.message);
+          if (result.activationError case final warning?) {
+            ResponsiveSnackBar.showError(context, message: warning);
+          } else {
+            ResponsiveSnackBar.showSuccess(context, message: result.message);
+          }
         }
       } else if (mounted) {
         ResponsiveSnackBar.showError(
@@ -313,7 +345,7 @@ class _GithubPluginDetailState extends ConsumerState<GithubPluginDetail> {
               onPressed: canInstall ? _install : null,
               child: Text(
                 _installing
-                    ? l10n.commonLoading
+                    ? registryInstallStageLabel(l10n, _installStage)
                     : already
                     ? l10n.githubDiscoveryInstalled
                     : same &&

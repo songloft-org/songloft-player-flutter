@@ -15,6 +15,7 @@ import '../../../../shared/utils/responsive_snackbar.dart';
 import '../../../settings/data/settings_api.dart';
 import '../../../settings/presentation/providers/settings_provider.dart';
 import '../../data/jsplugin_api.dart';
+import 'registry_install_progress.dart';
 import '../../data/client_registry_api.dart' show compareRegistryVersions;
 import '../../domain/github_plugin.dart';
 import '../providers/github_discovery_provider.dart';
@@ -856,43 +857,37 @@ class _RegistryPluginItem extends ConsumerStatefulWidget {
 
 class _RegistryPluginItemState extends ConsumerState<_RegistryPluginItem> {
   bool _installing = false;
+  RegistryInstallStage? _installStage;
 
   /// 冲突条目的安装入口：先让用户确认会替换掉本地那个同名插件。
-  Future<void> _confirmThenInstall() async {
+  Future<void> _confirmThenInstall({String? conflictMessage}) async {
     final l10n = AppLocalizations.of(context);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder:
-          (context) => AlertDialog(
-            title: Text(l10n.jspluginConflictDialogTitle),
-            content: Text(
-              l10n.jspluginConflictDialogBody(
-                widget.entry.entryPath,
-                widget.entry.conflictWith ?? '',
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: Text(l10n.commonCancel),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(context, true),
-                child: Text(l10n.jspluginConflictDialogConfirm),
-              ),
-            ],
+    final api = ref.read(jsPluginApiProvider);
+    final confirmed = await confirmRegistryOverwrite(
+      context,
+      message:
+          conflictMessage ??
+          l10n.jspluginConflictDialogBody(
+            widget.entry.entryPath,
+            widget.entry.conflictWith ?? '',
           ),
     );
-    if (confirmed != true) return;
-    await _install(overwrite: true);
+    if (confirmed && mounted && identical(ref.read(jsPluginApiProvider), api)) {
+      await _install(overwrite: true);
+    }
   }
 
   Future<void> _install({bool overwrite = false}) async {
-    final proxy = await ref.read(githubProxyProvider.future);
-    if (!mounted) return;
-    setState(() => _installing = true);
+    if (_installing) return;
+    setState(() {
+      _installing = true;
+      _installStage = null;
+    });
+    final api = ref.read(jsPluginApiProvider);
+    String? conflictMessage;
     try {
-      final api = ref.read(jsPluginApiProvider);
+      final proxy = await ref.read(githubProxyProvider.future);
+      if (!mounted || !identical(ref.read(jsPluginApiProvider), api)) return;
       final result = await api.installFromRegistry(
         downloadUrl: widget.entry.downloadUrl,
         githubProxy: widget.token.isNotEmpty || proxy.isEmpty ? null : proxy,
@@ -902,10 +897,17 @@ class _RegistryPluginItemState extends ConsumerState<_RegistryPluginItem> {
                 : widget.token,
         sourceUrl: widget.entry.sourceUrl,
         overwrite: overwrite,
+        onProgress: (stage) {
+          if (mounted) setState(() => _installStage = stage);
+        },
       );
-      if (!mounted) return;
+      if (!mounted || !identical(ref.read(jsPluginApiProvider), api)) return;
       if (result.success > 0) {
-        ResponsiveSnackBar.showSuccess(context, message: result.message);
+        if (result.activationError case final warning?) {
+          ResponsiveSnackBar.showError(context, message: warning);
+        } else {
+          ResponsiveSnackBar.showSuccess(context, message: result.message);
+        }
         widget.onInstalled();
       } else if (result.results.isNotEmpty &&
           result.results.first.error != null) {
@@ -915,8 +917,12 @@ class _RegistryPluginItemState extends ConsumerState<_RegistryPluginItem> {
         );
       }
     } on ApiException catch (e) {
-      if (mounted) {
-        ResponsiveSnackBar.showError(context, message: e.message);
+      if (mounted && identical(ref.read(jsPluginApiProvider), api)) {
+        if (e.statusCode == 409 && !overwrite) {
+          conflictMessage = e.message;
+        } else {
+          ResponsiveSnackBar.showError(context, message: e.message);
+        }
       }
     } catch (e) {
       if (mounted) {
@@ -929,6 +935,9 @@ class _RegistryPluginItemState extends ConsumerState<_RegistryPluginItem> {
       }
     } finally {
       if (mounted) setState(() => _installing = false);
+    }
+    if (conflictMessage != null) {
+      await _confirmThenInstall(conflictMessage: conflictMessage);
     }
   }
 
@@ -1007,11 +1016,7 @@ class _RegistryPluginItemState extends ConsumerState<_RegistryPluginItem> {
   Widget _buildAction(RegistryPluginEntry entry, ThemeData theme) {
     final l10n = AppLocalizations.of(context);
     if (_installing) {
-      return const SizedBox(
-        width: 24,
-        height: 24,
-        child: CircularProgressIndicator(strokeWidth: 2),
-      );
+      return Text(registryInstallStageLabel(l10n, _installStage));
     }
     if (entry.installed && !entry.hasUpdate) {
       return ActionChip(

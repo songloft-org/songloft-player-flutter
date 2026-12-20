@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/network/api_client.dart';
@@ -12,7 +13,9 @@ import '../../data/jsplugin_api.dart';
 /// JSPluginApi Provider
 final jsPluginApiProvider = Provider<JSPluginApi>((ref) {
   final dio = ref.watch(dioProvider);
-  return JSPluginApi(dio: dio);
+  final session = CancelToken();
+  ref.onDispose(session.cancel);
+  return JSPluginApi(dio: dio, registryInstallSession: session);
 });
 
 // ============================================================================

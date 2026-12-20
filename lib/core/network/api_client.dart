@@ -54,7 +54,7 @@ Dio createDio({
   return dio;
 }
 
-// This endpoint intentionally returns a credential; keep its payload out of debug logs.
+// Keep credential-bearing request and response bodies out of debug logs.
 class _SettingsLogInterceptor extends LogInterceptor {
   _SettingsLogInterceptor()
     : super(
@@ -67,7 +67,8 @@ class _SettingsLogInterceptor extends LogInterceptor {
 
   bool _sensitive(RequestOptions options) =>
       options.uri.path.endsWith('/settings/github-discovery-token') ||
-      options.uri.path.contains('/auth/personal-tokens');
+      options.uri.path.contains('/auth/personal-tokens') ||
+      options.uri.path.contains('/jsplugins/registry/install');
 
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {

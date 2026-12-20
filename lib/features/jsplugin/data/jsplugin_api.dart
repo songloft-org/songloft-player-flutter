@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
@@ -146,6 +147,7 @@ class JSPluginUploadResponse {
   final int failed;
   final List<JSPluginUploadResult> results;
   final String message;
+  final String? activationError;
 
   JSPluginUploadResponse({
     required this.total,
@@ -153,9 +155,13 @@ class JSPluginUploadResponse {
     required this.failed,
     required this.results,
     required this.message,
+    this.activationError,
   });
 
-  factory JSPluginUploadResponse.fromJson(Map<String, dynamic> json) {
+  factory JSPluginUploadResponse.fromJson(
+    Map<String, dynamic> json, {
+    String? activationError,
+  }) {
     return JSPluginUploadResponse(
       total: json['total'] as int? ?? 0,
       success: json['success'] as int? ?? 0,
@@ -168,6 +174,7 @@ class JSPluginUploadResponse {
               .toList() ??
           [],
       message: json['message'] as String? ?? '',
+      activationError: activationError,
     );
   }
 }
@@ -416,6 +423,8 @@ class RegistryRefreshResponse {
   }
 }
 
+enum RegistryInstallStage { queued, downloading, installing, activating }
+
 /// JS 插件 API 服务
 class JSPluginApi {
   // 检查更新/代理回退、下载/直连回退及启用各有独立服务端时限。
@@ -423,8 +432,9 @@ class JSPluginApi {
   static const _installTimeout = Duration(minutes: 4);
   static const _batchUpdateTimeout = Duration(minutes: 30);
   final Dio dio;
+  final CancelToken? registryInstallSession;
 
-  JSPluginApi({required this.dio});
+  JSPluginApi({required this.dio, this.registryInstallSession});
 
   Future<bool> checkNavigationEntry(
     String entryPath,
@@ -715,43 +725,139 @@ class JSPluginApi {
     }
   }
 
-  /// 从注册表安装插件
-  /// POST /api/v1/jsplugins/registry/install
-  ///
-  /// [overwrite] 为 true 时允许替换掉本地同 entryPath 但不同作者的插件。
-  /// 默认 false：这种情况后端返回 409，需用户确认后再带 true 重试。
+  /// 从商店提交后台安装，等待当前任务终态。旧版后端使用同步接口。
   Future<JSPluginUploadResponse> installFromRegistry({
     required String downloadUrl,
     String? githubProxy,
     String? token,
     String? sourceUrl,
     bool overwrite = false,
+    void Function(RegistryInstallStage stage)? onProgress,
   }) async {
-    try {
-      final body = <String, dynamic>{'download_url': downloadUrl};
-      if (overwrite) {
-        body['overwrite'] = true;
-      }
-      if (githubProxy != null && githubProxy.isNotEmpty) {
-        body['github_proxy'] = githubProxy;
-      }
-      if (token != null && token.isNotEmpty) {
-        body['token'] = token;
-      }
-      // 「全部」模式无本地 token 时，回传来源源 URL 让后端按源解析 token
-      if (sourceUrl != null && sourceUrl.isNotEmpty) {
-        body['source_url'] = sourceUrl;
-      }
-      final response = await dio.post(
-        '${AppConfig.apiPrefix}/jsplugins/registry/install',
-        data: body,
-        options: Options(receiveTimeout: _installTimeout),
+    final path = '${AppConfig.apiPrefix}/jsplugins/registry/install';
+    final body = <String, dynamic>{
+      'download_url': downloadUrl,
+      if (overwrite) 'overwrite': true,
+      if (githubProxy != null && githubProxy.isNotEmpty)
+        'github_proxy': githubProxy,
+      if (token != null && token.isNotEmpty) 'token': token,
+      if (sourceUrl != null && sourceUrl.isNotEmpty) 'source_url': sourceUrl,
+    };
+    final random = Random.secure();
+    final requestId =
+        List.generate(
+          16,
+          (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+        ).join();
+    final jobBody = {...body, 'request_id': requestId};
+    final clock = Stopwatch()..start();
+    Future<void> submit() async {
+      final response = await dio.post<Map<String, dynamic>>(
+        '$path-async',
+        data: jobBody,
+        cancelToken: registryInstallSession,
       );
-      return JSPluginUploadResponse.fromJson(
-        response.data as Map<String, dynamic>,
-      );
-    } on DioException catch (e) {
-      throw ApiException.fromDioException(e);
+      if (response.statusCode != 202 || response.data?['job_id'] != requestId) {
+        throw ApiException(
+          message: l10nOrNull?.coreErrorRequestFailed ?? '请求失败',
+        );
+      }
     }
+
+    try {
+      try {
+        await submit();
+      } on DioException catch (error) {
+        final status = error.response?.statusCode;
+        if (status == 404 || status == 405) {
+          final response = await dio.post<Map<String, dynamic>>(
+            path,
+            data: body,
+            options: Options(receiveTimeout: _installTimeout),
+            cancelToken: registryInstallSession,
+          );
+          return JSPluginUploadResponse.fromJson(response.data!);
+        }
+        if (!_canRetryInstallRequest(error)) rethrow;
+        await Future<void>.delayed(const Duration(seconds: 1));
+        try {
+          // The original submission may have been accepted before disconnect.
+          await submit();
+        } on DioException catch (retryError) {
+          if (!_canRetryInstallRequest(retryError)) rethrow;
+          // Poll using the same ID even if both submission responses were lost.
+        }
+      }
+
+      RegistryInstallStage? lastStage;
+      while (true) {
+        try {
+          final response = await dio.get<Map<String, dynamic>>(
+            '$path/progress',
+            queryParameters: {'job_id': requestId},
+            cancelToken: registryInstallSession,
+          );
+          final progress = response.data;
+          final state = progress?['state'];
+          if (state == 'done' || state == 'failed' || state == 'conflict') {
+            final result = progress?['body'];
+            if (state != 'conflict' && result is Map<String, dynamic>) {
+              return JSPluginUploadResponse.fromJson(
+                result,
+                activationError: progress?['activation_error'] as String?,
+              );
+            }
+            throw ApiException(
+              message:
+                  progress?['message'] as String? ??
+                  l10nOrNull?.coreErrorRequestFailed ??
+                  '请求失败',
+              statusCode: progress?['status'] as int?,
+            );
+          }
+          final stage = switch (state) {
+            'queued' => RegistryInstallStage.queued,
+            'downloading' => RegistryInstallStage.downloading,
+            'installing' => RegistryInstallStage.installing,
+            'activating' => RegistryInstallStage.activating,
+            _ =>
+              throw ApiException(
+                message: l10nOrNull?.coreErrorRequestFailed ?? '请求失败',
+              ),
+          };
+          if (stage != lastStage) {
+            onProgress?.call(stage);
+            lastStage = stage;
+          }
+        } on DioException catch (error) {
+          if (!_canRetryInstallRequest(error)) rethrow;
+        }
+        if (clock.elapsed >= _installTimeout) {
+          throw ApiException(
+            message: l10nOrNull?.jspluginInstallProgressTimeout ?? '等待安装结果超时',
+          );
+        }
+        await Future<void>.delayed(const Duration(seconds: 1));
+      }
+    } on DioException catch (error) {
+      throw ApiException.fromDioException(error);
+    }
+  }
+
+  static bool _canRetryInstallRequest(DioException error) {
+    return switch (error.type) {
+      DioExceptionType.connectionTimeout ||
+      DioExceptionType.sendTimeout ||
+      DioExceptionType.receiveTimeout ||
+      DioExceptionType.connectionError => true,
+      DioExceptionType.badResponse => const {
+        408,
+        502,
+        503,
+        504,
+      }.contains(error.response?.statusCode),
+      DioExceptionType.unknown => error.response == null,
+      _ => false,
+    };
   }
 }

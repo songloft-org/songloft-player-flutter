@@ -2091,6 +2091,36 @@ abstract class AppLocalizations {
   /// **'与已安装的 {plugin} 冲突'**
   String jspluginConflictBanner(String plugin);
 
+  /// No description provided for @jspluginInstallQueued.
+  ///
+  /// In zh, this message translates to:
+  /// **'等待安装…'**
+  String get jspluginInstallQueued;
+
+  /// No description provided for @jspluginInstallDownloading.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载中…'**
+  String get jspluginInstallDownloading;
+
+  /// No description provided for @jspluginInstallInstalling.
+  ///
+  /// In zh, this message translates to:
+  /// **'安装中…'**
+  String get jspluginInstallInstalling;
+
+  /// No description provided for @jspluginInstallActivating.
+  ///
+  /// In zh, this message translates to:
+  /// **'启用中…'**
+  String get jspluginInstallActivating;
+
+  /// No description provided for @jspluginInstallProgressTimeout.
+  ///
+  /// In zh, this message translates to:
+  /// **'等待安装结果超时'**
+  String get jspluginInstallProgressTimeout;
+
   /// No description provided for @jspluginConflictDialogTitle.
   ///
   /// In zh, this message translates to:

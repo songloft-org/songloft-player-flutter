@@ -72,6 +72,7 @@ class _RegistryApi extends JSPluginApi {
     String? token,
     String? sourceUrl,
     bool overwrite = false,
+    void Function(RegistryInstallStage stage)? onProgress,
   }) async => JSPluginUploadResponse(
     total: 1,
     success: 1,

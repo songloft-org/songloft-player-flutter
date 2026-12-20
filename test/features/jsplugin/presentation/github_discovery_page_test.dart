@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:songloft_flutter/core/network/api_exceptions.dart';
 import 'package:songloft_flutter/core/router/app_router.dart';
 import 'package:songloft_flutter/features/jsplugin/data/github_discovery_api.dart';
 import 'package:songloft_flutter/features/jsplugin/presentation/providers/client_registry_provider.dart';
@@ -75,6 +76,7 @@ class _Plugins extends JSPluginApi {
   final installs =
       <({String url, bool overwrite, String? token, String? source})>[];
   Completer<JSPluginUploadResponse>? pending;
+  String? lateConflict;
   @override
   Future<List<JSPlugin>> getPlugins() async => plugins;
   @override
@@ -84,6 +86,7 @@ class _Plugins extends JSPluginApi {
     String? token,
     String? sourceUrl,
     bool overwrite = false,
+    void Function(RegistryInstallStage stage)? onProgress,
   }) async {
     installs.add((
       url: downloadUrl,
@@ -91,6 +94,9 @@ class _Plugins extends JSPluginApi {
       token: token,
       source: sourceUrl,
     ));
+    if (lateConflict case final message? when !overwrite) {
+      throw ApiException(message: message, statusCode: 409);
+    }
     if (pending != null) await pending!.future;
     plugins = [_installed(download: discoveryDownload, version: '1.2.3')];
     return JSPluginUploadResponse(
@@ -401,6 +407,22 @@ void main() {
     await _frames(tester);
     expect(plugins.installs.single.overwrite, isTrue);
   });
+  testWidgets('后台任务报告新的冲突时再次确认，确认后才发送覆盖请求', (tester) async {
+    final plugins = _Plugins()..lateConflict = '另一个插件刚刚占用了此标识';
+    await _pump(tester, _Discovery(discoveryPlugin()), plugins);
+    await _detail(tester);
+    await _install(tester);
+    await tester.tap(find.byKey(const ValueKey('github-install-confirm')));
+    await _frames(tester);
+
+    expect(plugins.installs.map((install) => install.overwrite), [false]);
+    expect(find.text('另一个插件刚刚占用了此标识'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, '替换'));
+    await _frames(tester);
+
+    expect(plugins.installs.map((install) => install.overwrite), [false, true]);
+    expect(find.text('已安装'), findsWidgets);
+  });
   testWidgets('同仓库已安装相同版本禁用安装，不同版本提供更新', (tester) async {
     final plugins = _Plugins(
       installed: [_installed(download: discoveryDownload, version: '1.2.3')],
@@ -436,7 +458,7 @@ void main() {
     await _frames(tester);
     expect(plugins.installs, hasLength(1));
     expect(plugins.installs.single.url, contains('/v2026.10.15.1/'));
-    expect(plugins.installs.single.overwrite, isTrue);
+    expect(plugins.installs.single.overwrite, isFalse);
   });
   testWidgets('dev 服务端跳过最低版本检查，仍需确认后才安装', (tester) async {
     final plugins = _Plugins();
