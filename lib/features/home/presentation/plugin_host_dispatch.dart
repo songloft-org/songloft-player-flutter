@@ -18,6 +18,7 @@ import '../../player/presentation/providers/player_provider.dart';
 ///
 /// Cookie 读取能力由调用方通过 [cookieProvider] 注入（仅 native 平台提供实现）。
 typedef CookieProvider = Future<Map<String, String>> Function(String origin);
+typedef PluginFileSaver = Future<bool> Function(String base64, String filename);
 
 bool isPluginPlayerUiCall(Map<dynamic, dynamic> request) =>
     request['ns'] == 'player' &&
@@ -29,12 +30,14 @@ class PluginHostDispatcher {
     required this.platformName,
     this.cookieProvider,
     this.openPlayerUi,
+    this.savePluginFile,
   });
 
   final WidgetRef ref;
   final String platformName;
   final CookieProvider? cookieProvider;
   final void Function({required bool queue})? openPlayerUi;
+  final PluginFileSaver? savePluginFile;
 
   /// 处理一次调用，统一返回 `{ok:true, data}` 或 `{ok:false, error}`。
   Future<Map<String, dynamic>> handleCall(Map<String, dynamic> req) async {
@@ -57,6 +60,26 @@ class PluginHostDispatcher {
     String? method,
     Map<String, dynamic> p,
   ) async {
+    if (ns == 'plugin' && method == 'saveFile') {
+      final save = savePluginFile;
+      if (save == null) throw StateError('saving plugin files is unavailable');
+      final filename = p['filename'];
+      final base64 = p['base64'];
+      if (filename is! String ||
+          filename.isEmpty ||
+          filename != filename.trim() ||
+          filename == '.' ||
+          filename == '..' ||
+          filename.length > 80 ||
+          RegExp(r'[\\/:*?"<>|\x00-\x1f\x7f]').hasMatch(filename)) {
+        throw const FormatException('invalid download filename');
+      }
+      if (base64 is! String) {
+        throw const FormatException('invalid download data');
+      }
+      return save(base64, filename);
+    }
+
     if (ns == 'cookies') {
       switch (method) {
         case 'get':
@@ -85,6 +108,7 @@ class PluginHostDispatcher {
             'platform': platformName,
             'capabilities': [
               'player',
+              if (savePluginFile != null) 'plugin.saveFile',
               if (openPlayerUi != null) ...[
                 'player.playerBar',
                 'player.openPlayer',

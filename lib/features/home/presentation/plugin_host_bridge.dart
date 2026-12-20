@@ -1,15 +1,19 @@
 import 'dart:convert';
-import 'dart:io' show Platform;
+import 'dart:io' show Directory, FileSystemException, Platform;
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../../../core/utils/webview_support.dart';
 import '../../player/domain/player_state.dart';
 import '../../player/presentation/providers/player_provider.dart';
 import 'plugin_host_dispatch.dart';
 import 'plugin_player_ui.dart';
+
+bool _savingPluginFile = false;
 
 /// 插件页 ↔ Flutter 宿主的**原生**桥接（客户端 SDK 的能力层，native 平台）。
 ///
@@ -38,6 +42,8 @@ mixin PluginHostBridgeMixin<T extends ConsumerStatefulWidget>
         ref,
         platformName: _platformName(),
         cookieProvider: _getCookiesForOrigin,
+        savePluginFile:
+            Platform.isAndroid || Platform.isIOS ? _savePluginFile : null,
         openPlayerUi:
             ({required queue}) => openPluginPlayerUi(
               context,
@@ -46,6 +52,53 @@ mixin PluginHostBridgeMixin<T extends ConsumerStatefulWidget>
               isActive: () => isPluginUiActive,
             ),
       );
+
+  Future<bool> _savePluginFile(String encoded, String filename) async {
+    if (!mounted || !isPluginUiActive) {
+      throw StateError('plugin page is no longer active');
+    }
+    if (_savingPluginFile) {
+      throw StateError('a file save is already in progress');
+    }
+
+    const maxBytes = 8 * 1024 * 1024;
+    if (encoded.length > ((maxBytes + 2) ~/ 3) * 4 ||
+        encoded.length % 4 != 0 ||
+        RegExp(r'[^A-Za-z0-9+/=]').hasMatch(encoded)) {
+      throw const FormatException('invalid download data');
+    }
+    final bytes = base64Decode(encoded);
+    if (bytes.length > maxBytes) throw StateError('download exceeds 8 MiB');
+
+    _savingPluginFile = true;
+    Directory? staging;
+    try {
+      var pickerName = filename;
+      if (Platform.isIOS) {
+        // file_picker 10.x stages exports in Documents using fileName.
+        // Isolate the staging source so existing user files cannot be replaced.
+        final documents = await getApplicationDocumentsDirectory();
+        staging = await documents.createTemp('songloft-plugin-export-');
+        pickerName =
+            '${staging.path.split(Platform.pathSeparator).last}/$filename';
+      }
+      if (!mounted || !isPluginUiActive) {
+        throw StateError('plugin page is no longer active');
+      }
+      return await FilePicker.platform.saveFile(
+            fileName: pickerName,
+            bytes: bytes,
+          ) !=
+          null;
+    } finally {
+      try {
+        await staging?.delete(recursive: true);
+      } on FileSystemException {
+        // Preserve the save result if iOS already removed the export source.
+      }
+      _savingPluginFile = false;
+    }
+  }
 
   Future<Map<String, String>> _getCookiesForOrigin(String origin) async {
     // Linux 桌面没有 flutter_inappwebview 平台实现，`CookieManager.instance()`
