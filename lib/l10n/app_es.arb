@@ -872,6 +872,8 @@
   "homePluginClose": "Cerrar",
   "homePluginOpenInBrowser": "Abrir en el navegador",
   "homePluginLoadFailed": "No se pudo cargar la página",
+  "homePluginClipboardPrompt": "¿Pegar el texto del portapapeles en este complemento?",
+  "homePluginClipboardPaste": "Pegar",
   "homePluginLoadFailedHttp": "No se pudo cargar la página: HTTP {status}{detail}",
   "@homePluginLoadFailedHttp": {
     "placeholders": {

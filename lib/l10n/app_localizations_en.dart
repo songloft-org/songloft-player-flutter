@@ -1749,6 +1749,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homePluginLoadFailed => 'Failed to load page';
 
   @override
+  String get homePluginClipboardPrompt =>
+      'Paste clipboard text into this plugin?';
+
+  @override
+  String get homePluginClipboardPaste => 'Paste';
+
+  @override
   String homePluginLoadFailedHttp(String status, String detail) {
     return 'Failed to load page: HTTP $status$detail';
   }

@@ -3135,6 +3135,18 @@ abstract class AppLocalizations {
   /// **'页面加载失败'**
   String get homePluginLoadFailed;
 
+  /// No description provided for @homePluginClipboardPrompt.
+  ///
+  /// In zh, this message translates to:
+  /// **'将剪贴板文字粘贴到此插件？'**
+  String get homePluginClipboardPrompt;
+
+  /// No description provided for @homePluginClipboardPaste.
+  ///
+  /// In zh, this message translates to:
+  /// **'粘贴'**
+  String get homePluginClipboardPaste;
+
   /// No description provided for @homePluginLoadFailedHttp.
   ///
   /// In zh, this message translates to:

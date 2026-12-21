@@ -1769,6 +1769,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get homePluginLoadFailed => 'No se pudo cargar la página';
 
   @override
+  String get homePluginClipboardPrompt =>
+      '¿Pegar el texto del portapapeles en este complemento?';
+
+  @override
+  String get homePluginClipboardPaste => 'Pegar';
+
+  @override
   String homePluginLoadFailedHttp(String status, String detail) {
     return 'No se pudo cargar la página: HTTP $status$detail';
   }

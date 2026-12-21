@@ -1683,6 +1683,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get homePluginLoadFailed => '页面加载失败';
 
   @override
+  String get homePluginClipboardPrompt => '将剪贴板文字粘贴到此插件？';
+
+  @override
+  String get homePluginClipboardPaste => '粘贴';
+
+  @override
   String homePluginLoadFailedHttp(String status, String detail) {
     return '页面加载失败: HTTP $status$detail';
   }

@@ -3,17 +3,22 @@ import 'dart:io' show Directory, FileSystemException, Platform;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../../core/utils/webview_support.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../../shared/widgets/confirm_dialog.dart';
 import '../../player/domain/player_state.dart';
 import '../../player/presentation/providers/player_provider.dart';
 import 'plugin_host_dispatch.dart';
 import 'plugin_player_ui.dart';
 
 bool _savingPluginFile = false;
+bool _requestingPluginClipboard = false;
 
 /// 插件页 ↔ Flutter 宿主的**原生**桥接（客户端 SDK 的能力层，native 平台）。
 ///
@@ -34,6 +39,7 @@ mixin PluginHostBridgeMixin<T extends ConsumerStatefulWidget>
   InAppWebViewController? _bridgeController;
   String? _lastPushedStateSig;
   PluginHostDispatcher? _dispatcher;
+  int _clipboardPageGeneration = 0;
 
   bool get isPluginUiActive;
 
@@ -44,6 +50,8 @@ mixin PluginHostBridgeMixin<T extends ConsumerStatefulWidget>
         cookieProvider: _getCookiesForOrigin,
         savePluginFile:
             Platform.isAndroid || Platform.isIOS ? _savePluginFile : null,
+        readPluginClipboard:
+            Platform.isAndroid || Platform.isIOS ? _readPluginClipboard : null,
         openPlayerUi:
             ({required queue}) => openPluginPlayerUi(
               context,
@@ -52,6 +60,35 @@ mixin PluginHostBridgeMixin<T extends ConsumerStatefulWidget>
               isActive: () => isPluginUiActive,
             ),
       );
+
+  void invalidatePluginClipboard() => _clipboardPageGeneration++;
+
+  Future<String?> _readPluginClipboard() async {
+    final generation = _clipboardPageGeneration;
+    bool isCurrentPage() =>
+        mounted && isPluginUiActive && generation == _clipboardPageGeneration;
+    bool canRequestPaste() =>
+        isCurrentPage() &&
+        WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
+
+    if (!canRequestPaste() || _requestingPluginClipboard) return null;
+    _requestingPluginClipboard = true;
+    try {
+      final l10n = AppLocalizations.of(context);
+      final approved = await ConfirmDialog.show(
+        context,
+        title: l10n.homePluginClipboardPrompt,
+        confirmText: l10n.homePluginClipboardPaste,
+      );
+      if (!approved || !canRequestPaste()) return null;
+      final text = (await Clipboard.getData(Clipboard.kTextPlain))?.text;
+      return isCurrentPage() && text != null && text.isNotEmpty ? text : null;
+    } on PlatformException {
+      return null;
+    } finally {
+      _requestingPluginClipboard = false;
+    }
+  }
 
   Future<bool> _savePluginFile(String encoded, String filename) async {
     if (!mounted || !isPluginUiActive) {

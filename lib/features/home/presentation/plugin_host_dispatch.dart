@@ -31,6 +31,7 @@ class PluginHostDispatcher {
     this.cookieProvider,
     this.openPlayerUi,
     this.savePluginFile,
+    this.readPluginClipboard,
   });
 
   final WidgetRef ref;
@@ -38,6 +39,7 @@ class PluginHostDispatcher {
   final CookieProvider? cookieProvider;
   final void Function({required bool queue})? openPlayerUi;
   final PluginFileSaver? savePluginFile;
+  final Future<String?> Function()? readPluginClipboard;
 
   /// 处理一次调用，统一返回 `{ok:true, data}` 或 `{ok:false, error}`。
   Future<Map<String, dynamic>> handleCall(Map<String, dynamic> req) async {
@@ -60,6 +62,9 @@ class PluginHostDispatcher {
     String? method,
     Map<String, dynamic> p,
   ) async {
+    if (ns == 'plugin' && method == 'readClipboard') {
+      return await readPluginClipboard?.call();
+    }
     if (ns == 'plugin' && method == 'saveFile') {
       final save = savePluginFile;
       if (save == null) throw StateError('saving plugin files is unavailable');
@@ -109,6 +114,7 @@ class PluginHostDispatcher {
             'capabilities': [
               'player',
               if (savePluginFile != null) 'plugin.saveFile',
+              if (readPluginClipboard != null) 'plugin.readClipboard',
               if (openPlayerUi != null) ...[
                 'player.playerBar',
                 'player.openPlayer',

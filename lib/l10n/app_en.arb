@@ -851,6 +851,8 @@
   "homePluginClose": "Close",
   "homePluginOpenInBrowser": "Open in browser",
   "homePluginLoadFailed": "Failed to load page",
+  "homePluginClipboardPrompt": "Paste clipboard text into this plugin?",
+  "homePluginClipboardPaste": "Paste",
   "homePluginLoadFailedHttp": "Failed to load page: HTTP {status}{detail}",
   "@homePluginLoadFailedHttp": {
     "placeholders": {

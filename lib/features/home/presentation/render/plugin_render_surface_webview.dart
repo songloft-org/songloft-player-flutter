@@ -79,6 +79,12 @@ class _PluginRenderSurfaceWebViewState
   }
 
   @override
+  void didUpdateWidget(PluginRenderSurfaceWebView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.isActive && !widget.isActive) invalidatePluginClipboard();
+  }
+
+  @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
@@ -86,6 +92,10 @@ class _PluginRenderSurfaceWebViewState
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.paused) {
+      invalidatePluginClipboard();
+    }
     if (state != AppLifecycleState.resumed) return;
     // 等原生表面恢复可见后再通知页面。后台期间连接可能已经失效，但 WebView
     // 未必派发 visibilitychange（songloft-org/songloft#493）。
@@ -215,6 +225,7 @@ class _PluginRenderSurfaceWebViewState
         widget.onControllerReady(this);
       },
       onLoadStart: (controller, url) {
+        invalidatePluginClipboard();
         _pageReady = false;
         widget.onLoadStart();
       },
