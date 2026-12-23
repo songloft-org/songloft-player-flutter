@@ -37,6 +37,11 @@ class AppPreferences {
   static const _lastPatchCheckAtKey = 'last_patch_check_at';
   static const _autoUpdateCheckKey = 'auto_update_check_enabled';
   static const _songTitleScrollingKey = 'song_title_scrolling_enabled';
+  // 播放页频谱显示：开关 + 配色（mono 黑白 / color 彩色）。设备本地显示偏好。
+  static const _spectrumEnabledKey = 'spectrum_enabled';
+  static const _spectrumPaletteKey = 'spectrum_palette';
+  // 切歌淡入淡出开关。设备本地播放偏好。
+  static const _crossfadeEnabledKey = 'crossfade_enabled';
 
   final SharedPreferences _prefs;
 
@@ -288,6 +293,25 @@ class AppPreferences {
 
   Future<bool> setSongTitleScrollingEnabled(bool enabled) =>
       _prefs.setBool(_songTitleScrollingKey, enabled);
+
+  /// 播放页频谱显示开关（缺省关闭）
+  bool isSpectrumEnabled() => _prefs.getBool(_spectrumEnabledKey) ?? false;
+
+  Future<bool> setSpectrumEnabled(bool enabled) =>
+      _prefs.setBool(_spectrumEnabledKey, enabled);
+
+  /// 频谱配色：'mono' 黑白 / 'color' 彩色（缺省彩色）
+  String getSpectrumPalette() =>
+      _prefs.getString(_spectrumPaletteKey) ?? 'color';
+
+  Future<bool> setSpectrumPalette(String palette) =>
+      _prefs.setString(_spectrumPaletteKey, palette);
+
+  /// 切歌淡入淡出开关（缺省开启，与主流播放器一致）
+  bool isCrossfadeEnabled() => _prefs.getBool(_crossfadeEnabledKey) ?? true;
+
+  Future<bool> setCrossfadeEnabled(bool enabled) =>
+      _prefs.setBool(_crossfadeEnabledKey, enabled);
 
   /// 获取上次登录的用户名
   String? getLastUsername() {

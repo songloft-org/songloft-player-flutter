@@ -51,6 +51,7 @@ import 'features/player/presentation/widgets/player_shortcut_scope.dart';
 import 'features/settings/presentation/providers/settings_provider.dart';
 import 'features/settings/presentation/providers/appearance_preferences_provider.dart';
 import 'features/settings/presentation/providers/theme_pack_provider.dart';
+import 'features/settings/presentation/providers/spectrum_preferences_provider.dart';
 import 'features/startup/presentation/startup_gate.dart';
 import 'l10n/app_localizations.dart';
 import 'l10n/l10n_holder.dart';
@@ -530,6 +531,8 @@ class SongloftApp extends ConsumerWidget {
         ref.watch(appearancePreferencesProvider).value ??
         const AppearancePreferences(reduceTransparency: true);
     final locale = ref.watch(localeProvider);
+    // 频谱偏好：启动即加载本地开关，避免必须先进设置页才生效
+    ref.watch(spectrumPreferencesProvider);
     // 主题包：取已加载的值，加载中或出错时使用默认主题
     final activeThemePack = ref.watch(activeThemePackProvider).value;
     final palette =

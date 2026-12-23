@@ -51,6 +51,9 @@ import 'github_proxy_dialog.dart';
 import 'upgrade_dialog.dart';
 import '../providers/settings_provider.dart';
 import '../providers/song_title_scrolling_provider.dart';
+import '../providers/spectrum_preferences_provider.dart';
+import '../providers/crossfade_provider.dart';
+import '../../../../features/player/data/spectrum_codec.dart';
 
 /// 设置分类数量（与 [buildSettingsCategories] 返回长度一致）。
 /// 供 `/settings/category/:index` 路由做越界防御，避免在 redirect 里依赖 l10n。
@@ -346,6 +349,8 @@ class _SettingsCategoryContentState
     final quality = ref.watch(audioQualityProvider);
     final autoPlayOnLaunch = ref.watch(autoPlayOnLaunchProvider);
     final songTitleScrolling = ref.watch(songTitleScrollingProvider);
+    final spectrumPrefs = ref.watch(spectrumPreferencesProvider);
+    final crossfadeEnabled = ref.watch(crossfadeProvider);
     final miniPlayerControls = ref.watch(miniPlayerControlsProvider);
     final miniPlayerControlsLabels = {
       MiniPlayerControls.playOnly: l10n.settingsMiniPlayerControlsPlayOnly,
@@ -448,6 +453,17 @@ class _SettingsCategoryContentState
             },
           ),
           const Divider(height: 1),
+          // 切歌淡入淡出（纯本地设置）
+          SwitchListTile(
+            secondary: const Icon(Icons.graphic_eq),
+            title: Text(l10n.settingsCrossfadeTitle),
+            subtitle: Text(l10n.settingsCrossfadeSubtitle),
+            value: crossfadeEnabled,
+            onChanged: (value) {
+              ref.read(crossfadeProvider.notifier).setEnabled(value);
+            },
+          ),
+          const Divider(height: 1),
           SwitchListTile(
             secondary: const Icon(Icons.text_fields),
             title: Text(l10n.settingsSongTitleScrollingTitle),
@@ -458,6 +474,42 @@ class _SettingsCategoryContentState
             },
           ),
           const Divider(height: 1),
+          // 音频频谱显示（纯本地设置；数据由服务端预生成）
+          SwitchListTile(
+            secondary: const Icon(Icons.graphic_eq),
+            title: Text(l10n.settingsSpectrumTitle),
+            subtitle: Text(l10n.settingsSpectrumSubtitle),
+            value: spectrumPrefs.enabled,
+            onChanged: (value) {
+              ref.read(spectrumPreferencesProvider.notifier).setEnabled(value);
+            },
+          ),
+          if (spectrumPrefs.enabled) ...[
+            ListTile(
+              title: Text(l10n.settingsSpectrumPaletteTitle),
+              subtitle: Text(
+                spectrumPrefs.palette == SpectrumPalette.mono ? '黑白' : '彩色',
+              ),
+              trailing: SegmentedButton<SpectrumPalette>(
+                segments: const [
+                  ButtonSegment(value: SpectrumPalette.mono, label: Text('黑白')),
+                  ButtonSegment(
+                    value: SpectrumPalette.color,
+                    label: Text('彩色'),
+                  ),
+                ],
+                selected: {spectrumPrefs.palette},
+                onSelectionChanged: (set) {
+                  if (set.isNotEmpty) {
+                    ref
+                        .read(spectrumPreferencesProvider.notifier)
+                        .setPalette(set.first);
+                  }
+                },
+              ),
+            ),
+            const Divider(height: 1),
+          ],
           // 底部播放条显示哪些按钮（纯本地设置，songloft-org/songloft-player#25）
           ListTile(
             leading: const Icon(Icons.skip_next_outlined),
