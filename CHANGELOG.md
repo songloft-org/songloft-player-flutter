@@ -2,6 +2,21 @@
 
 此文件记录 Songloft Flutter 客户端的版本变更，仅提供中文版本。版本 tag 的 Release 发布成功后，由 CI 根据 Conventional Commits 分类追加记录并提交到 `main`；滚动 dev 记录见 [GitHub Releases](https://github.com/songloft-org/songloft-player-flutter/releases/tag/dev)。
 
+## [v2.13.17] - 2026-12-26
+### :sparkles: 新增功能
+- [`4a2f696`](https://github.com/songloft-org/songloft-player-flutter/commit/4a2f696e16b101962601a8bc6a725be7254408bd) - **jsplugin**: 接入后台插件安装与进度查询 *(提交者 [@hanxi](https://github.com/hanxi))*
+- [`f3c06f9`](https://github.com/songloft-org/songloft-player-flutter/commit/f3c06f9cb19af9bc3b45448f3f366c8e2b499a8c) - **jsplugin**: 用户确认后向当前插件粘贴剪贴板文本 (songloft-org/songloft[#647](https://github.com/songloft-org/songloft-player-flutter/pull/647)) *(提交者 [@hanxi](https://github.com/hanxi))*
+
+### :construction_worker: 构建与 CI
+- [`1010cef`](https://github.com/songloft-org/songloft-player-flutter/commit/1010cef593d6bb20155ccc4a335631d5f32b6319) - **android**: 为 Flutter 独立 APK 启用 Gradle 依赖缓存 *(提交者 [@hanxi](https://github.com/hanxi))*
+
+### :memo: 文档更新
+- [`0abb44a`](https://github.com/songloft-org/songloft-player-flutter/commit/0abb44ad2231036b5aaf0e4e7554c9e8488856cb) - **changelog**: 更新 v2.13.16 变更记录 *(提交者 [@github-actions[bot]](https://github.com/apps/github-actions))*
+
+### :wrench: 维护工作
+- [`558030b`](https://github.com/songloft-org/songloft-player-flutter/commit/558030b2f82def61109c22866229cae8a77b8b1c) - release version 2.13.17 *(提交者 [@hanxi](https://github.com/hanxi))*
+
+
 ## [v2.13.16] - 2026-12-20
 ### :sparkles: 新增功能
 - [`663fa7b`](https://github.com/songloft-org/songloft-player-flutter/commit/663fa7b2d4b0ed49a9b21cd0231896e6e3e0dd99) - **player**: 从播放页和曲库直达歌手与专辑 *(提交者 [@hanxi](https://github.com/hanxi))*
@@ -267,3 +282,4 @@
 [v2.13.14]: https://github.com/songloft-org/songloft-player-flutter/compare/v2.13.13...v2.13.14
 [v2.13.15]: https://github.com/songloft-org/songloft-player-flutter/compare/v2.13.14...v2.13.15
 [v2.13.16]: https://github.com/songloft-org/songloft-player-flutter/compare/v2.13.15...v2.13.16
+[v2.13.17]: https://github.com/songloft-org/songloft-player-flutter/compare/v2.13.16...v2.13.17
