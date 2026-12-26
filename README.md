@@ -1,3 +1,5 @@
+**flutter 版本停更，请使用 lynx 版本 <https://github.com/songloft-org/songloft-player-lynx>**
+
 # Songloft Flutter
 
 [English](README.en.md) | 中文
